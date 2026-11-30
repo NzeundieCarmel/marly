@@ -5,6 +5,7 @@ import { formatMontant } from "@/lib/format";
 import { CadreTelephone } from "@/components/cadre-telephone";
 import { EnTeteCompta } from "@/app/envoyer/compta/en-tete";
 import { FermerCaisse } from "../formulaires";
+import type { ComplementSession } from "../libelles";
 
 async function ContenuCloture() {
   const profil = await lireProfil();
@@ -28,6 +29,18 @@ async function ContenuCloture() {
           <div className="flex justify-between py-2">
             <dt className="text-muted">Ventes en espèces</dt>
             <dd className="tabular-nums">{formatMontant(session.parMode.ESPECES)} FCFA</dd>
+          </div>
+          <div className="flex justify-between py-2">
+            <dt className="text-muted">Factures payées en espèces</dt>
+            <dd className="tabular-nums">{formatMontant((session as typeof session & ComplementSession).factures?.ESPECES ?? 0)} FCFA</dd>
+          </div>
+          <div className="flex justify-between py-2">
+            <dt className="text-muted">Entrées d&apos;argent</dt>
+            <dd className="tabular-nums">+ {formatMontant((session as typeof session & ComplementSession).entrees ?? 0)} FCFA</dd>
+          </div>
+          <div className="flex justify-between py-2">
+            <dt className="text-muted">Sorties d&apos;argent</dt>
+            <dd className="tabular-nums">− {formatMontant((session as typeof session & ComplementSession).sorties ?? 0)} FCFA</dd>
           </div>
           <div className="flex justify-between py-2 font-bold text-heading">
             <dt>Espèces attendues</dt>

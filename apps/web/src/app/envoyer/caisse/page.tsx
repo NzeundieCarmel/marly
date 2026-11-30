@@ -13,6 +13,7 @@ import {
 import { formatMontant } from "@/lib/format";
 import { CadreTelephone } from "@/components/cadre-telephone";
 import { OuvrirCaisse, PointDeVente } from "./formulaires";
+import { libelleNature, type ComplementSession } from "./libelles";
 import { EnTeteCompta } from "@/app/envoyer/compta/en-tete";
 
 type Recherche = Promise<Record<string, string | string[] | undefined>>;
@@ -69,6 +70,9 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
     );
   }
 
+  // Factures encaissées et mouvements d'argent, ajoutés au bilan de la session
+  const extra = session as typeof session & ComplementSession;
+  const facturesEncaissees = extra.factures ? extra.factures.ESPECES + extra.factures.MTN_MOMO + extra.factures.ORANGE_MONEY : 0;
   const idTicket = typeof p.ticket === "string" ? p.ticket : null;
   const [articles, ventes, ticket] = await Promise.all([
     listerArticles(dossier.id),
@@ -102,6 +106,17 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
         </section>
       )}
 
+      {p.mouvement === "1" && (
+        <p role="status" className="rounded-2xl bg-success-bg p-4 text-sm font-bold text-success-ink">
+          Mouvement d&apos;argent enregistré.
+        </p>
+      )}
+      {p.facture === "1" && (
+        <p role="status" className="rounded-2xl bg-success-bg p-4 text-sm font-bold text-success-ink">
+          Facture encaissée : le règlement est enregistré sur la facture.
+        </p>
+      )}
+
       <PointDeVente
         key={idTicket ?? "nouveau"}
         dossierId={dossier.id}
@@ -130,8 +145,24 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
             </div>
           ))}
           <div className="flex justify-between py-2 font-bold text-heading">
-            <dt>Total encaissé</dt>
+            <dt>Total des ventes</dt>
             <dd className="tabular-nums">{formatMontant(session.totalTtc)} FCFA</dd>
+          </div>
+          <div className="flex justify-between py-2">
+            <dt className="text-muted">Factures encaissées</dt>
+            <dd className="tabular-nums">{formatMontant(facturesEncaissees)} FCFA</dd>
+          </div>
+          <div className="flex justify-between py-2">
+            <dt className="text-muted">Entrées d&apos;argent</dt>
+            <dd className="tabular-nums">+ {formatMontant(extra.entrees ?? 0)} FCFA</dd>
+          </div>
+          <div className="flex justify-between py-2">
+            <dt className="text-muted">Sorties d&apos;argent</dt>
+            <dd className="tabular-nums">− {formatMontant(extra.sorties ?? 0)} FCFA</dd>
+          </div>
+          <div className="flex justify-between py-2 font-bold text-heading">
+            <dt>Espèces dans la caisse</dt>
+            <dd className="tabular-nums">{formatMontant(session.especesAttendues)} FCFA</dd>
           </div>
         </dl>
         {ventes.length > 0 && (
@@ -146,6 +177,34 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
             ))}
           </ul>
         )}
+        {extra.mouvements && extra.mouvements.length > 0 && (
+          <ul aria-label="Entrées et sorties d'argent" className="flex flex-col gap-1 border-t border-line pt-3 text-sm">
+            {extra.mouvements.slice(0, 8).map((m) => (
+              <li key={m.id} className="flex justify-between gap-3">
+                <span className="min-w-0 truncate text-muted">
+                  {heure(m.creeLe)} · {libelleNature(m.nature)} · {m.libelle}
+                </span>
+                <span className={`shrink-0 tabular-nums ${m.entree ? "text-success-ink" : "text-ink"}`}>
+                  {m.entree ? "+" : "−"} {formatMontant(m.montant)} FCFA
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Link
+            href="/envoyer/caisse/mouvement"
+            className="flex h-12 items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol"
+          >
+            Entrée ou sortie d&apos;argent
+          </Link>
+          <Link
+            href="/envoyer/caisse/facture"
+            className="flex h-12 items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol"
+          >
+            Encaisser une facture
+          </Link>
+        </div>
         <Link
           href="/envoyer/caisse/cloture"
           className="flex h-12 items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol"

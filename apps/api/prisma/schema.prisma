@@ -551,6 +551,7 @@ model SessionCaisse {
   especesComptees Int?
   ecart           Int?
   ventes          VenteCaisse[]
+  mouvements      MouvementCaisse[]
 
   @@index([dossierId, fermeeLe])
 }
@@ -741,4 +742,29 @@ model CompteurPiece {
   dernier   Int
 
   @@id([dossierId, annee])
+}
+
+enum NatureMouvementCaisse {
+  DEPENSE
+  APPORT
+  RETRAIT_GERANT
+  VERSEMENT_BANQUE
+  RETRAIT_BANQUE
+}
+
+model MouvementCaisse {
+  id        String                @id @default(cuid())
+  dossierId String
+  session   SessionCaisse         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId String
+  nature    NatureMouvementCaisse
+  entree    Boolean
+  compte    String
+  libelle   String
+  montant   Int
+  date      DateTime
+  creeParId String
+  creeLe    DateTime              @default(now())
+
+  @@index([sessionId])
 }

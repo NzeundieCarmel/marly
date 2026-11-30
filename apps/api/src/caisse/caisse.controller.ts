@@ -10,7 +10,12 @@ import {
 import type { ChargeJeton } from '../auth/auth.service';
 import { UtilisateurCourant } from '../auth/utilisateur-courant.decorator';
 import { CaisseService } from './caisse.service';
-import { ClotureDto, OuvertureDto, VenteDto } from './dto/caisse.dto';
+import {
+  ClotureDto,
+  MouvementCaisseDto,
+  OuvertureDto,
+  VenteDto,
+} from './dto/caisse.dto';
 
 @Controller('dossiers/:dossierId/caisse')
 export class CaisseController {
@@ -50,6 +55,15 @@ export class CaisseController {
     @Body() dto: VenteDto,
   ) {
     return this.caisse.vendre(dossierId, utilisateur, dto);
+  }
+
+  @Post('mouvements')
+  mouvement(
+    @Param('dossierId') dossierId: string,
+    @UtilisateurCourant() utilisateur: ChargeJeton,
+    @Body() dto: MouvementCaisseDto,
+  ) {
+    return this.caisse.mouvement(dossierId, utilisateur, dto);
   }
 
   @Get('ventes')

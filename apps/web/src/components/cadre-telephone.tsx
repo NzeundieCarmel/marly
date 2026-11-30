@@ -37,7 +37,7 @@ interface Entree {
 const ONGLETS: Entree[] = [
   { href: "/envoyer/accueil", libelle: "Accueil", Icone: IconeAccueil, pour: ["accueil", "envoyer", "pieces", "profil"] },
   { href: "/envoyer/caisse", libelle: "Caisse", Icone: IconeCaisse, pour: ["caisse"] },
-  { href: "/envoyer/factures", libelle: "Ventes", Icone: IconeFacture, pour: ["factures"] },
+  { href: "/envoyer/factures", libelle: "Factures", Icone: IconeFacture, pour: ["factures"] },
   { href: "/envoyer/stock", libelle: "Stock", Icone: IconeStock, pour: ["stock", "achats"] },
   { href: "/envoyer/compta", libelle: "Compta", Icone: IconeCompta, pour: ["compta"] },
 ];
@@ -46,7 +46,7 @@ const ONGLETS: Entree[] = [
 const MENU: Entree[] = [
   { href: "/envoyer/accueil", libelle: "Accueil", Icone: IconeAccueil, pour: ["accueil"] },
   { href: "/envoyer/caisse", libelle: "Caisse", Icone: IconeCaisse, pour: ["caisse"] },
-  { href: "/envoyer/factures", libelle: "Ventes et factures", Icone: IconeFacture, pour: ["factures"] },
+  { href: "/envoyer/factures", libelle: "Factures et devis", Icone: IconeFacture, pour: ["factures"] },
   { href: "/envoyer/stock/achats", libelle: "Achats", Icone: IconeAchats, pour: ["achats"] },
   { href: "/envoyer/stock", libelle: "Stock", Icone: IconeStock, pour: ["stock"] },
   { href: "/envoyer/compta", libelle: "Comptabilité", Icone: IconeCompta, pour: ["compta"] },

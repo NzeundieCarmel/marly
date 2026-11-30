@@ -113,3 +113,53 @@ export async function encaisser(_etat: EtatCaisse, donnees: FormData): Promise<E
   const { id } = r.corps as TicketCaisse;
   redirect(`/envoyer/caisse?ticket=${encodeURIComponent(id)}`);
 }
+
+function aujourdhui(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Douala", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+export async function mouvementCaisse(_etat: EtatCaisse, donnees: FormData): Promise<EtatCaisse> {
+  const dossierId = String(donnees.get("dossierId") ?? "");
+  const nature = String(donnees.get("nature") ?? "");
+  const compte = String(donnees.get("compte") ?? "");
+  const montant = entier(donnees.get("montant"));
+  const libelle = String(donnees.get("libelle") ?? "").trim();
+  if (!nature) return { erreur: "Choisissez le type de mouvement." };
+  if (nature === "DEPENSE" && !compte) return { erreur: "Choisissez le type de dépense." };
+  if (montant === null || Number.isNaN(montant) || montant <= 0) {
+    return { erreur: "Indiquez le montant en FCFA, sans décimales." };
+  }
+  if (libelle.length < 2) return { erreur: "Indiquez le motif, par exemple « Taxi pour livrer un client »." };
+  const r = await appeler(chemin(dossierId, "mouvements"), {
+    nature,
+    compte: nature === "DEPENSE" ? compte : undefined,
+    montant,
+    libelle,
+  });
+  if (r.statut !== 201 && r.statut !== 200) {
+    return { erreur: messageErreur(r) };
+  }
+  redirect("/envoyer/caisse?mouvement=1");
+}
+
+// Règlement d'une facture encaissé à la caisse : il passe par le module des factures, qui le comptabilise
+export async function encaisserFacture(_etat: EtatCaisse, donnees: FormData): Promise<EtatCaisse> {
+  const factureId = String(donnees.get("factureId") ?? "");
+  const mode = String(donnees.get("mode") ?? "");
+  const montant = entier(donnees.get("montant"));
+  if (mode !== "ESPECES" && mode !== "MTN_MOMO" && mode !== "ORANGE_MONEY") {
+    return { erreur: "Choisissez le mode de paiement." };
+  }
+  if (montant === null || Number.isNaN(montant) || montant <= 0) {
+    return { erreur: "Indiquez le montant reçu, en FCFA, sans décimales." };
+  }
+  const r = await appeler(`/facturation/factures/${encodeURIComponent(factureId)}/reglements`, {
+    date: aujourdhui(),
+    montant,
+    mode,
+  });
+  if (r.statut !== 201 && r.statut !== 200) {
+    return { erreur: messageErreur(r) };
+  }
+  redirect("/envoyer/caisse?facture=1");
+}

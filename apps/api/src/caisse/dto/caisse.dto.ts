@@ -56,3 +56,40 @@ export class VenteDto {
   @Max(MONTANT_MAX)
   montantRecu?: number;
 }
+
+export const NATURES_MOUVEMENT = [
+  'DEPENSE',
+  'APPORT',
+  'RETRAIT_GERANT',
+  'VERSEMENT_BANQUE',
+  'RETRAIT_BANQUE',
+] as const;
+
+// Comptes de charges proposés pour une dépense payée en espèces (SYSCOHADA révisé)
+export const COMPTES_DEPENSE = [
+  '618',
+  '6053',
+  '6055',
+  '624',
+  '628',
+  '631',
+  '658',
+] as const;
+
+export class MouvementCaisseDto {
+  @IsIn(NATURES_MOUVEMENT, { message: 'Type de mouvement inconnu' })
+  nature!: (typeof NATURES_MOUVEMENT)[number];
+
+  @IsOptional()
+  @IsIn(COMPTES_DEPENSE, { message: 'Type de dépense inconnu' })
+  compte?: (typeof COMPTES_DEPENSE)[number];
+
+  @IsInt({ message: 'Le montant doit être un nombre entier de FCFA' })
+  @Min(1, { message: 'Le montant doit être supérieur à zéro' })
+  @Max(MONTANT_MAX)
+  montant!: number;
+
+  @IsString()
+  @Length(2, 120, { message: 'Indiquez le motif (2 à 120 caractères)' })
+  libelle!: string;
+}

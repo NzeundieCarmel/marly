@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   ModeCaisse,
+  NatureMouvementCaisse,
   OrigineEcriture,
   Prisma,
   TypeMouvementStock,
@@ -16,7 +17,12 @@ import { GrandLivreService } from '../comptabilite/grand-livre.service';
 import { DossiersService } from '../dossiers/dossiers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StockService } from '../stock/stock.service';
-import { ClotureDto, OuvertureDto, VenteDto } from './dto/caisse.dto';
+import {
+  ClotureDto,
+  MouvementCaisseDto,
+  OuvertureDto,
+  VenteDto,
+} from './dto/caisse.dto';
 
 const MONTANT_MAX = 2_000_000_000;
 const UNE_HEURE_MS = 3_600_000;
@@ -29,7 +35,36 @@ function jourDouala(instant: Date): Date {
   );
 }
 
-type SessionLue = { id: string; ouverteLe: Date; fondInitial: number };
+type SessionLue = {
+  id: string;
+  dossierId: string;
+  ouverteLe: Date;
+  fondInitial: number;
+};
+
+// Sens et compte de contrepartie de chaque mouvement d'argent hors vente
+const NATURES: Record<
+  NatureMouvementCaisse,
+  { entree: boolean; compte: string | null; libelle: string }
+> = {
+  DEPENSE: { entree: false, compte: null, libelle: 'Dépense' },
+  RETRAIT_GERANT: {
+    entree: false,
+    compte: '462',
+    libelle: 'Retrait du gérant',
+  },
+  VERSEMENT_BANQUE: {
+    entree: false,
+    compte: '521',
+    libelle: 'Versement en banque',
+  },
+  APPORT: { entree: true, compte: '462', libelle: 'Apport du gérant' },
+  RETRAIT_BANQUE: {
+    entree: true,
+    compte: '521',
+    libelle: 'Retrait à la banque',
+  },
+};
 
 @Injectable()
 export class CaisseService {
@@ -63,10 +98,11 @@ export class CaisseService {
     return client.sessionCaisse.findFirst({
       where: { dossierId, fermeeLe: null },
       orderBy: { ouverteLe: 'desc' },
-      select: { id: true, ouverteLe: true, fondInitial: true },
+      select: { id: true, dossierId: true, ouverteLe: true, fondInitial: true },
     });
   }
 
+  // Ce qui est passé par la caisse depuis l'ouverture : ventes, factures encaissées, entrées et sorties
   private async bilan(client: Prisma.TransactionClient, s: SessionLue) {
     const groupes = await client.venteCaisse.groupBy({
       by: ['mode'],
@@ -84,6 +120,47 @@ export class CaisseService {
       parMode[g.mode] = g._sum.totalTtc ?? 0;
       ventes += g._count._all;
     }
+
+    // Règlements de factures saisis depuis l'ouverture de la caisse
+    const reglements = await client.reglementFacture.groupBy({
+      by: ['mode'],
+      where: {
+        facture: { dossierId: s.dossierId },
+        creeLe: { gte: s.ouverteLe },
+        mode: { in: ['ESPECES', 'MTN_MOMO', 'ORANGE_MONEY'] },
+      },
+      _sum: { montant: true },
+    });
+    const factures: Record<ModeCaisse, number> = {
+      ESPECES: 0,
+      MTN_MOMO: 0,
+      ORANGE_MONEY: 0,
+    };
+    for (const r of reglements) {
+      if (r.mode in factures) {
+        factures[r.mode as ModeCaisse] = r._sum.montant ?? 0;
+      }
+    }
+
+    const mouvements = await client.mouvementCaisse.findMany({
+      where: { sessionId: s.id },
+      orderBy: { creeLe: 'desc' },
+      select: {
+        id: true,
+        nature: true,
+        entree: true,
+        libelle: true,
+        montant: true,
+        creeLe: true,
+      },
+    });
+    const entrees = mouvements
+      .filter((m) => m.entree)
+      .reduce((t, m) => t + m.montant, 0);
+    const sorties = mouvements
+      .filter((m) => !m.entree)
+      .reduce((t, m) => t + m.montant, 0);
+
     return {
       id: s.id,
       ouverteLe: s.ouverteLe,
@@ -91,7 +168,12 @@ export class CaisseService {
       ventes,
       totalTtc: parMode.ESPECES + parMode.MTN_MOMO + parMode.ORANGE_MONEY,
       parMode,
-      especesAttendues: s.fondInitial + parMode.ESPECES,
+      factures,
+      entrees,
+      sorties,
+      mouvements: mouvements.slice(0, 20),
+      especesAttendues:
+        s.fondInitial + parMode.ESPECES + factures.ESPECES + entrees - sorties,
     };
   }
 
@@ -114,7 +196,12 @@ export class CaisseService {
           fondInitial: dto.fondInitial,
           ouverteParId: utilisateur.sub,
         },
-        select: { id: true, ouverteLe: true, fondInitial: true },
+        select: {
+          id: true,
+          dossierId: true,
+          ouverteLe: true,
+          fondInitial: true,
+        },
       });
     });
     return { session: await this.bilan(this.prisma, s) };
@@ -303,6 +390,82 @@ export class CaisseService {
       return v;
     });
     return this.ticket(dossierId, vente.id, utilisateur);
+  }
+
+  // Entrée ou sortie d'argent hors vente : dépense, apport, versement ou retrait en banque
+  async mouvement(
+    dossierId: string,
+    utilisateur: ChargeJeton,
+    dto: MouvementCaisseDto,
+  ) {
+    await this.acces(dossierId, utilisateur, true);
+    const nature = NATURES[dto.nature];
+    const compte = dto.nature === 'DEPENSE' ? dto.compte : nature.compte;
+    if (!compte) {
+      throw new BadRequestException('Choisissez le type de dépense');
+    }
+    const dossier = await this.prisma.dossier.findUnique({
+      where: { id: dossierId },
+      select: { cabinet: { select: { autonome: true } } },
+    });
+    const autonome = dossier?.cabinet.autonome ?? false;
+    const maintenant = new Date();
+    const jour = jourDouala(maintenant);
+    const libelle = dto.libelle.trim();
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Dossier" WHERE "id" = ${dossierId} FOR UPDATE`;
+      const s = await this.sessionOuverte(tx, dossierId);
+      if (!s) {
+        throw new ConflictException(
+          'Ouvrez la caisse avant d’y faire entrer ou sortir de l’argent',
+        );
+      }
+      if (!nature.entree) {
+        const b = await this.bilan(tx, s);
+        if (dto.montant > b.especesAttendues) {
+          throw new ConflictException(
+            `Il n’y a que ${b.especesAttendues} FCFA d’espèces dans la caisse`,
+          );
+        }
+      }
+      const m = await tx.mouvementCaisse.create({
+        data: {
+          dossierId,
+          sessionId: s.id,
+          nature: dto.nature,
+          entree: nature.entree,
+          compte,
+          libelle,
+          montant: dto.montant,
+          date: maintenant,
+          creeParId: utilisateur.sub,
+        },
+        select: { id: true },
+      });
+      // Entreprise autonome : le mouvement entre au journal de caisse dans la même transaction
+      if (autonome) {
+        await this.grandLivre.passer(tx, {
+          dossierId,
+          journal: 'CA',
+          date: jour,
+          libelle: `${nature.libelle} · ${libelle}`,
+          origine: OrigineEcriture.CAISSE,
+          origineId: `mouvement:${m.id}`,
+          creeParId: utilisateur.sub,
+          lignes: nature.entree
+            ? [
+                { compte: '571', debit: dto.montant, credit: 0 },
+                { compte, debit: 0, credit: dto.montant },
+              ]
+            : [
+                { compte, debit: dto.montant, credit: 0 },
+                { compte: '571', debit: 0, credit: dto.montant },
+              ],
+        });
+      }
+      return { session: await this.bilan(tx, s) };
+    });
   }
 
   async ventes(dossierId: string, utilisateur: ChargeJeton) {
