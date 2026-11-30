@@ -23,7 +23,7 @@ async function ContenuNouvelAchat() {
         dossierId={profil.dossier.id}
         articles={articles
           .filter((a) => a.suiviStock)
-          .map((a) => ({ id: a.id, nom: a.nom, unite: a.unite, coutMoyen: a.coutMoyen, quantite: a.quantite }))}
+          .map((a) => ({ id: a.id, reference: a.reference, nom: a.nom, unite: a.unite, coutMoyen: a.coutMoyen, quantite: a.quantite }))}
         fournisseurs={fournisseurs}
         regime={emetteur.regime}
         tauxTva={emetteur.tauxTva}

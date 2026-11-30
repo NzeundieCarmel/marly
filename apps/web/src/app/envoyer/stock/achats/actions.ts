@@ -105,3 +105,41 @@ export async function reglerAchat(_etat: EtatAchat, donnees: FormData): Promise<
   }
   redirect(`/envoyer/stock/achats/${encodeURIComponent(id)}?paye=1`);
 }
+
+interface ArticleCree {
+  id: string;
+  reference: string;
+  nom: string;
+  unite: string;
+  coutMoyen: number;
+  quantite: number;
+}
+
+// Création d'un article depuis une ligne d'achat : suivi en stock, sans stock de départ (l'achat le fait entrer)
+export async function creerArticleDepuisAchat(entree: {
+  dossierId: string;
+  reference: string;
+  nom: string;
+  unite: string;
+  prixVente: number;
+  tauxTva: number;
+}): Promise<{ article?: ArticleCree; erreur?: string }> {
+  const r = await appeler(`/dossiers/${encodeURIComponent(entree.dossierId)}/stock/articles`, {
+    nom: entree.nom,
+    reference: entree.reference,
+    unite: entree.unite,
+    prixVente: entree.prixVente,
+    tauxTva: entree.tauxTva,
+    suiviStock: true,
+    seuilAlerte: 0,
+    quantiteInitiale: 0,
+  });
+  if (r.statut === 409) {
+    return { erreur: `La référence ${entree.reference} est déjà utilisée par un autre article (peut-être désactivé).` };
+  }
+  if (r.statut !== 201 && r.statut !== 200) {
+    return { erreur: messageErreur(r) };
+  }
+  const a = r.corps as ArticleCree;
+  return { article: { id: a.id, reference: a.reference, nom: a.nom, unite: a.unite, coutMoyen: a.coutMoyen, quantite: a.quantite } };
+}
