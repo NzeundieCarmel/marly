@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,6 +12,7 @@ import { DossiersService } from '../dossiers/dossiers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ArticleDto,
+  ImportArticlesDto,
   InventaireDto,
   ModifArticleDto,
   MouvementDto,
@@ -247,6 +249,51 @@ export class StockService {
       throw erreur;
     }
     return this.detail(dossierId, id, utilisateur);
+  }
+
+  // Import en série (Sage, Excel) : une référence déjà présente, ou en double dans l'envoi, est ignorée et jamais écrasée
+  async importer(
+    dossierId: string,
+    utilisateur: ChargeJeton,
+    dto: ImportArticlesDto,
+  ) {
+    await this.acces(dossierId, utilisateur, true);
+    const references = dto.articles.map((a) =>
+      a.reference.trim().toUpperCase(),
+    );
+    const existants = new Set(
+      (
+        await this.prisma.article.findMany({
+          where: { dossierId, reference: { in: references } },
+          select: { reference: true },
+        })
+      ).map((a) => a.reference),
+    );
+    const vues = new Set<string>();
+    let crees = 0;
+    const ignores: { reference: string; raison: string }[] = [];
+    for (const article of dto.articles) {
+      const reference = article.reference.trim().toUpperCase();
+      if (existants.has(reference)) {
+        ignores.push({ reference, raison: 'déjà dans votre stock' });
+        continue;
+      }
+      if (vues.has(reference)) {
+        ignores.push({ reference, raison: 'en double dans le fichier' });
+        continue;
+      }
+      vues.add(reference);
+      try {
+        await this.creer(dossierId, utilisateur, article);
+        crees++;
+      } catch (erreur) {
+        ignores.push({
+          reference,
+          raison: erreur instanceof HttpException ? erreur.message : 'refusé',
+        });
+      }
+    }
+    return { crees, ignores };
   }
 
   async modifier(

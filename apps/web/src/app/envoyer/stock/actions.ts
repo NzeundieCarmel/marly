@@ -194,3 +194,15 @@ export async function modifierArticle(_etat: EtatFormulaire, donnees: FormData):
   }
   redirect(`/envoyer/stock/${encodeURIComponent(articleId)}?ok=modifie`);
 }
+
+// Import par lots de 100 articles : une référence déjà présente est ignorée par l'API, jamais écrasée
+export async function importerLot(
+  dossierId: string,
+  articles: unknown[],
+): Promise<{ crees: number; ignores: { reference: string; raison: string }[]; erreur?: string }> {
+  const r = await appeler("POST", chemin(dossierId, "articles/import"), { articles });
+  if (r.statut !== 200 && r.statut !== 201) {
+    return { crees: 0, ignores: [], erreur: messageErreur(r) };
+  }
+  return r.corps as { crees: number; ignores: { reference: string; raison: string }[] };
+}

@@ -1,4 +1,8 @@
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -8,6 +12,7 @@ import {
   Matches,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
 
 // Taux de TVA en centiemes de pour cent : 1925 = 19,25 %
@@ -138,6 +143,15 @@ export class MouvementDto {
   @IsString()
   @Length(0, 120)
   motif?: string;
+}
+
+export class ImportArticlesDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200, { message: '200 articles au plus par envoi' })
+  @ValidateNested({ each: true })
+  @Type(() => ArticleDto)
+  articles!: ArticleDto[];
 }
 
 export class InventaireDto {

@@ -13,6 +13,7 @@ import type { ChargeJeton } from '../auth/auth.service';
 import { UtilisateurCourant } from '../auth/utilisateur-courant.decorator';
 import {
   ArticleDto,
+  ImportArticlesDto,
   InventaireDto,
   ModifArticleDto,
   MouvementDto,
@@ -48,6 +49,16 @@ export class StockController {
     @Body() dto: ArticleDto,
   ) {
     return this.stock.creer(dossierId, utilisateur, dto);
+  }
+
+  @Post('articles/import')
+  @HttpCode(HttpStatus.OK)
+  importer(
+    @Param('dossierId') dossierId: string,
+    @UtilisateurCourant() utilisateur: ChargeJeton,
+    @Body() dto: ImportArticlesDto,
+  ) {
+    return this.stock.importer(dossierId, utilisateur, dto);
   }
 
   @Get('articles/:id')
