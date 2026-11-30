@@ -418,6 +418,7 @@ enum OrigineEcriture {
   STOCK
   MANUELLE
   ACHAT
+  REGLEMENT
 }
 
 // Grand livre : chaque ecriture equilibree de l'entreprise, quelle que soit son origine

@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { GrandLivreService } from '../comptabilite/grand-livre.service';
+import { DossiersModule } from '../dossiers/dossiers.module';
 import { StockModule } from '../stock/stock.module';
 import { DevisController } from './devis.controller';
 import { DevisService } from './devis.service';
@@ -11,7 +13,8 @@ import { ReglementsController } from './reglements.controller';
 import { ReglementsService } from './reglements.service';
 
 @Module({
-  imports: [StockModule],
+  // Le grand livre sert aux écritures d'encaissement des règlements de factures
+  imports: [StockModule, DossiersModule],
   controllers: [
     FacturationController,
     FacturesController,
@@ -24,6 +27,7 @@ import { ReglementsService } from './reglements.service';
     FacturesService,
     ReglementsService,
     DevisService,
+    GrandLivreService,
   ],
   exports: [FacturesService],
 })

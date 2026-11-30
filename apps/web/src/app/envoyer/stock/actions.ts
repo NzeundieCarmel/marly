@@ -6,7 +6,21 @@ import { lireJeton } from "@/lib/session";
 
 export interface EtatFormulaire {
   erreur: string | null;
+  // Formulaire d'article : la saisie est gardée en cas d'erreur, et le formulaire repart vide après chaque article
+  valeurs?: Record<string, string>;
+  champ?: "reference" | null;
+  succes?: { id: string; nom: string; reference: string } | null;
+  tour?: number;
 }
+
+// PAR002 -> PAR003, CIM-9 -> CIM-10 ; sans chiffre final : CIM -> CIM-2
+function referenceSuivante(reference: string): string {
+  const m = /^(.*?)(\d+)$/.exec(reference);
+  const suite = m ? `${m[1]}${String(Number(m[2]) + 1).padStart(m[2].length, "0")}` : `${reference}-2`;
+  return suite.slice(0, 30);
+}
+
+const CHAMPS_ARTICLE = ["nom", "reference", "unite", "categorie", "prixVente", "tauxTva", "quantiteInitiale", "coutInitial", "seuilAlerte"];
 
 type Reponse = { statut: number; corps: unknown };
 
@@ -59,45 +73,71 @@ function chemin(dossierId: string, suite: string): string {
   return `/dossiers/${encodeURIComponent(dossierId)}/stock/${suite}`;
 }
 
-export async function creerArticle(_etat: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
+export async function creerArticle(etatPrecedent: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const dossierId = String(donnees.get("dossierId") ?? "");
-  const nom = String(donnees.get("nom") ?? "").trim();
-  const reference = String(donnees.get("reference") ?? "").trim();
-  const prixVente = entier(donnees.get("prixVente"));
-  const seuilAlerte = entier(donnees.get("seuilAlerte"));
-  const suiviStock = donnees.get("suiviStock") === "on";
-  const quantiteInitiale = entier(donnees.get("quantiteInitiale"));
-  const coutInitial = entier(donnees.get("coutInitial"));
+  const valeurs: Record<string, string> = {};
+  for (const champ of CHAMPS_ARTICLE) valeurs[champ] = String(donnees.get(champ) ?? "");
+  valeurs.suiviStock = donnees.get("suiviStock") === "on" ? "on" : "";
+  const tour = etatPrecedent.tour ?? 0;
+  // Toute erreur rend la saisie telle quelle : rien n'est effacé
+  const refus = (erreur: string, champ: "reference" | null = null): EtatFormulaire => ({ erreur, champ, valeurs, succes: null, tour });
 
-  if (nom.length < 2) return { erreur: "Indiquez le nom de l'article." };
+  const nom = valeurs.nom.trim();
+  const reference = valeurs.reference.trim().toUpperCase();
+  const prixVente = entier(valeurs.prixVente);
+  const seuilAlerte = entier(valeurs.seuilAlerte);
+  const suiviStock = valeurs.suiviStock === "on";
+  const quantiteInitiale = entier(valeurs.quantiteInitiale);
+  const coutInitial = entier(valeurs.coutInitial);
+
+  if (nom.length < 2) return refus("Indiquez le nom de l'article.");
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,29}$/.test(reference)) {
-    return { erreur: "La référence ne peut contenir que des lettres, des chiffres, des points et des tirets." };
+    return refus("La référence ne peut contenir que des lettres, des chiffres, des points et des tirets.", "reference");
   }
-  if (prixVente === null || Number.isNaN(prixVente)) return { erreur: "Indiquez le prix de vente en FCFA, sans décimales." };
+  if (prixVente === null || Number.isNaN(prixVente)) return refus("Indiquez le prix de vente en FCFA, sans décimales.");
   if (Number.isNaN(seuilAlerte) || Number.isNaN(quantiteInitiale) || Number.isNaN(coutInitial)) {
-    return { erreur: "Les quantités et les coûts s'écrivent en nombres entiers." };
+    return refus("Les quantités et les coûts s'écrivent en nombres entiers.");
   }
   if (suiviStock && quantiteInitiale && coutInitial === null) {
-    return { erreur: "Indiquez le coût d'achat unitaire du stock de départ." };
+    return refus("Indiquez le coût d'achat unitaire du stock de départ.");
   }
 
   const r = await appeler("POST", chemin(dossierId, "articles"), {
     nom,
     reference,
-    categorie: String(donnees.get("categorie") ?? "").trim() || undefined,
-    unite: String(donnees.get("unite") ?? "unité"),
+    categorie: valeurs.categorie.trim() || undefined,
+    unite: valeurs.unite || "unité",
     prixVente,
-    tauxTva: donnees.get("tauxTva") === "0" ? 0 : 1925,
+    tauxTva: valeurs.tauxTva === "0" ? 0 : 1925,
     suiviStock,
     seuilAlerte: seuilAlerte ?? 0,
     quantiteInitiale: suiviStock ? (quantiteInitiale ?? 0) : 0,
     coutInitial: coutInitial ?? undefined,
   });
+  if (r.statut === 409) {
+    return refus(`La référence ${reference} est déjà utilisée. Essayez par exemple ${referenceSuivante(reference)}.`, "reference");
+  }
   if (r.statut !== 201 && r.statut !== 200) {
-    return { erreur: messageErreur(r) };
+    return refus(messageErreur(r));
   }
   const { id } = r.corps as FicheArticle;
-  redirect(`/envoyer/stock/${encodeURIComponent(id)}?ok=cree`);
+  if (donnees.get("suite") === "fermer") {
+    redirect(`/envoyer/stock/${encodeURIComponent(id)}?ok=cree`);
+  }
+  // Article suivant : formulaire vide, mêmes unité, TVA et catégorie, référence suivante proposée
+  return {
+    erreur: null,
+    champ: null,
+    succes: { id, nom, reference },
+    valeurs: {
+      reference: referenceSuivante(reference),
+      unite: valeurs.unite,
+      tauxTva: valeurs.tauxTva,
+      categorie: valeurs.categorie,
+      suiviStock: valeurs.suiviStock,
+    },
+    tour: tour + 1,
+  };
 }
 
 export async function mouvementStock(_etat: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {

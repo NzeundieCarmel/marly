@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import {
   creerArticle,
@@ -15,6 +16,8 @@ const CHAMP = "h-12 w-full rounded-xl border border-line-strong bg-surface px-3 
 const ETIQUETTE = "flex flex-col gap-1.5 text-[13px] font-medium text-muted";
 const BOUTON =
   "flex h-12 w-full items-center justify-center rounded-xl bg-action text-[15px] font-bold text-white hover:bg-action-hover disabled:opacity-60";
+const BOUTON_SECONDAIRE =
+  "flex h-12 w-full items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol disabled:opacity-60";
 const CHOIX =
   "flex h-12 cursor-pointer items-center justify-center rounded-xl border border-line-strong bg-surface text-sm has-[:checked]:border-action has-[:checked]:bg-action has-[:checked]:font-bold has-[:checked]:text-white";
 
@@ -29,45 +32,82 @@ function Erreur({ texte }: { texte: string | null }) {
 
 export function FormulaireArticle({ dossierId }: { dossierId: string }) {
   const [etat, action, enCours] = useActionState(creerArticle, INITIAL);
+  const v = etat.valeurs ?? {};
   const [suivi, setSuivi] = useState(true);
+  const erreurReference = etat.champ === "reference" ? etat.erreur : null;
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // Après chaque article enregistré, le formulaire repart à neuf (clé changée) ; après une erreur, la saisie reste
+    <form key={etat.tour ?? 0} action={action} className="flex flex-col gap-4">
       <input type="hidden" name="dossierId" value={dossierId} />
+      {etat.succes && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-success-bg p-3 text-sm text-success-ink">
+          <span>
+            ✓ « {etat.succes.nom} » enregistré ({etat.succes.reference}). Saisissez l&apos;article suivant.
+          </span>
+          <Link href={`/envoyer/stock/${encodeURIComponent(etat.succes.id)}`} className="font-bold underline">
+            Voir la fiche
+          </Link>
+        </div>
+      )}
       <label className={ETIQUETTE}>
         Nom de l&apos;article
-        <input name="nom" required minLength={2} maxLength={80} placeholder="Par exemple : Ciment 50 kg" className={CHAMP} />
+        <input
+          name="nom"
+          required
+          minLength={2}
+          maxLength={80}
+          autoFocus={Boolean(etat.succes)}
+          defaultValue={v.nom ?? ""}
+          placeholder="Par exemple : Ciment 50 kg"
+          className={CHAMP}
+        />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className={ETIQUETTE}>
           Référence
-          <input name="reference" required maxLength={30} placeholder="CIM-50" autoCapitalize="characters" className={`${CHAMP} uppercase`} />
+          <input
+            name="reference"
+            required
+            maxLength={30}
+            defaultValue={v.reference ?? ""}
+            placeholder="CIM-50"
+            autoCapitalize="characters"
+            aria-invalid={erreurReference ? true : undefined}
+            aria-describedby={erreurReference ? "erreur-reference" : undefined}
+            className={`${CHAMP} uppercase ${erreurReference ? "border-danger-ink" : ""}`}
+          />
         </label>
         <label className={ETIQUETTE}>
           Vendu à l&apos;unité de
-          <select name="unite" defaultValue="unité" className={CHAMP}>
+          <select name="unite" defaultValue={v.unite || "unité"} className={CHAMP}>
             {UNITES.map((u) => (
               <option key={u} value={u}>{u}</option>
             ))}
           </select>
         </label>
       </div>
+      {erreurReference && (
+        <p id="erreur-reference" role="alert" className="-mt-2 text-sm text-danger-ink">
+          {erreurReference}
+        </p>
+      )}
       <label className={ETIQUETTE}>
         Catégorie (facultatif)
-        <input name="categorie" maxLength={40} placeholder="Par exemple : Maçonnerie" className={CHAMP} />
+        <input name="categorie" maxLength={40} defaultValue={v.categorie ?? ""} placeholder="Par exemple : Maçonnerie" className={CHAMP} />
       </label>
       <label className={ETIQUETTE}>
         Prix de vente TTC (FCFA)
-        <input name="prixVente" inputMode="numeric" required placeholder="0" className={`${CHAMP} tabular-nums`} />
+        <input name="prixVente" inputMode="numeric" required defaultValue={v.prixVente ?? ""} placeholder="0" className={`${CHAMP} tabular-nums`} />
       </label>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-[13px] font-medium text-muted">TVA sur la vente</legend>
         <div className="grid grid-cols-2 gap-2">
           <label className={CHOIX}>
-            <input type="radio" name="tauxTva" value="1925" defaultChecked className="sr-only" />
+            <input type="radio" name="tauxTva" value="1925" defaultChecked={v.tauxTva !== "0"} className="sr-only" />
             19,25 %
           </label>
           <label className={CHOIX}>
-            <input type="radio" name="tauxTva" value="0" className="sr-only" />
+            <input type="radio" name="tauxTva" value="0" defaultChecked={v.tauxTva === "0"} className="sr-only" />
             Sans TVA
           </label>
         </div>
@@ -83,16 +123,16 @@ export function FormulaireArticle({ dossierId }: { dossierId: string }) {
           <div className="grid grid-cols-2 gap-3">
             <label className={ETIQUETTE}>
               Stock de départ
-              <input name="quantiteInitiale" inputMode="numeric" placeholder="0" className={`${CHAMP} tabular-nums`} />
+              <input name="quantiteInitiale" inputMode="numeric" defaultValue={v.quantiteInitiale ?? ""} placeholder="0" className={`${CHAMP} tabular-nums`} />
             </label>
             <label className={ETIQUETTE}>
               Coût d&apos;achat unitaire HT
-              <input name="coutInitial" inputMode="numeric" placeholder="FCFA" className={`${CHAMP} tabular-nums`} />
+              <input name="coutInitial" inputMode="numeric" defaultValue={v.coutInitial ?? ""} placeholder="FCFA" className={`${CHAMP} tabular-nums`} />
             </label>
           </div>
           <label className={ETIQUETTE}>
             Me prévenir quand il reste au plus
-            <input name="seuilAlerte" inputMode="numeric" placeholder="0" className={`${CHAMP} tabular-nums`} />
+            <input name="seuilAlerte" inputMode="numeric" defaultValue={v.seuilAlerte ?? ""} placeholder="0" className={`${CHAMP} tabular-nums`} />
           </label>
         </>
       ) : (
@@ -101,10 +141,16 @@ export function FormulaireArticle({ dossierId }: { dossierId: string }) {
         </p>
       )}
 
-      <Erreur texte={etat.erreur} />
-      <button type="submit" disabled={enCours} className={BOUTON}>
-        {enCours ? "Enregistrement…" : "Enregistrer l'article"}
-      </button>
+      {!erreurReference && <Erreur texte={etat.erreur} />}
+      {/* Entrée valide le premier bouton : enregistrer et enchaîner avec l'article suivant */}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="submit" name="suite" value="suivant" disabled={enCours} className={BOUTON}>
+          {enCours ? "Enregistrement…" : "Enregistrer et créer un autre"}
+        </button>
+        <button type="submit" name="suite" value="fermer" disabled={enCours} className={BOUTON_SECONDAIRE}>
+          Enregistrer et fermer
+        </button>
+      </div>
     </form>
   );
 }
