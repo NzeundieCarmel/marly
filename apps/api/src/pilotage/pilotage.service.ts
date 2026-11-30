@@ -10,11 +10,14 @@ function reperes(maintenant: Date) {
   const d = new Date(maintenant.getTime() + UNE_HEURE_MS);
   const jourUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   const moisUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+  const anneeUtc = Date.UTC(d.getUTCFullYear(), 0, 1);
   return {
     jour: new Date(jourUtc),
     mois: new Date(moisUtc),
+    annee: new Date(anneeUtc),
     debutJour: new Date(jourUtc - UNE_HEURE_MS),
     debutMois: new Date(moisUtc - UNE_HEURE_MS),
+    debutAnnee: new Date(anneeUtc - UNE_HEURE_MS),
   };
 }
 
@@ -24,6 +27,78 @@ export class PilotageService {
     private readonly prisma: PrismaService,
     private readonly dossiers: DossiersService,
   ) {}
+
+  // Marge et bénéfice d'une période : ventes HT - coût d'achat des articles vendus (coût moyen) - autres charges
+  private async resultat(
+    dossierId: string,
+    debutDate: Date,
+    debutInstant: Date,
+    autonome: boolean,
+  ) {
+    const [caisse, factures, sorties, retours, charges] = await Promise.all([
+      this.prisma.venteCaisse.aggregate({
+        where: { dossierId, date: { gte: debutInstant } },
+        _sum: { totalHt: true },
+      }),
+      this.prisma.facture.aggregate({
+        where: {
+          dossierId,
+          type: 'FACTURE',
+          statut: 'EMISE',
+          dateEmission: { gte: debutDate },
+        },
+        _sum: { totalHt: true },
+      }),
+      this.prisma.mouvementStock.findMany({
+        where: {
+          dossierId,
+          date: { gte: debutDate },
+          origine: { in: ['VENTE', 'FACTURE'] },
+        },
+        select: { valeur: true, coutUnitaire: true, articleId: true },
+      }),
+      // Une facture annulée par avoir : ses articles reviennent, au même coût
+      this.prisma.mouvementStock.aggregate({
+        where: { dossierId, date: { gte: debutDate }, origine: 'AVOIR' },
+        _sum: { valeur: true },
+      }),
+      autonome
+        ? this.prisma.mouvementComptable.aggregate({
+            where: {
+              dossierId,
+              date: { gte: debutDate },
+              compte: { startsWith: '6' },
+              NOT: [
+                { compte: { startsWith: '601' } },
+                { compte: { startsWith: '602' } },
+                { compte: { startsWith: '603' } },
+              ],
+            },
+            _sum: { debit: true, credit: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    const ventesHt = (caisse._sum.totalHt ?? 0) + (factures._sum.totalHt ?? 0);
+    const coutVentes = Math.max(
+      0,
+      -sorties.reduce((s, m) => s + m.valeur, 0) - (retours._sum.valeur ?? 0),
+    );
+    const autresCharges = charges
+      ? (charges._sum.debit ?? 0) - (charges._sum.credit ?? 0)
+      : null;
+    const marge = ventesHt - coutVentes;
+    return {
+      ventesHt,
+      coutVentes,
+      marge,
+      autresCharges,
+      benefice: autresCharges === null ? null : marge - autresCharges,
+      // Articles vendus sans coût d'achat connu : leur marge est surestimée
+      articlesSansCout: new Set(
+        sorties.filter((m) => m.coutUnitaire === 0).map((m) => m.articleId),
+      ).size,
+    };
+  }
 
   async lire(dossierId: string, utilisateur: ChargeJeton) {
     try {
@@ -185,6 +260,10 @@ export class PilotageService {
       },
       piecesAComptabiliser,
       dernieresVentes,
+      resultat: {
+        mois: await this.resultat(dossierId, r.mois, r.debutMois, autonome),
+        annee: await this.resultat(dossierId, r.annee, r.debutAnnee, autonome),
+      },
     };
   }
 }

@@ -10,6 +10,74 @@ import { IconeFacture } from "@/components/icone-facture";
 
 const MODES: Record<ModeCaisse, string> = { ESPECES: "Espèces", MTN_MOMO: "MTN MoMo", ORANGE_MONEY: "Orange Money" };
 
+interface Resultat {
+  ventesHt: number;
+  coutVentes: number;
+  marge: number;
+  autresCharges: number | null;
+  benefice: number | null;
+  articlesSansCout: number;
+}
+
+// Marge et bénéfice : ajoutés au pilotage par le bloc 8d
+type AvecResultat = { resultat?: { mois: Resultat; annee: Resultat } };
+
+function Montant({ valeur, signe = "" }: { valeur: number | null; signe?: string }) {
+  if (valeur === null) return <span className="text-muted">—</span>;
+  return (
+    <span className="tabular-nums">
+      {signe}
+      {formatMontant(valeur)}
+    </span>
+  );
+}
+
+function BlocResultat({ mois, annee }: { mois: Resultat; annee: Resultat }) {
+  const lignes: { libelle: string; m: number | null; a: number | null; signe?: string; fort?: boolean }[] = [
+    { libelle: "Ventes hors taxes", m: mois.ventesHt, a: annee.ventesHt },
+    { libelle: "Coût d'achat des articles vendus", m: mois.coutVentes, a: annee.coutVentes, signe: "− " },
+    { libelle: "Marge", m: mois.marge, a: annee.marge, fort: true },
+    { libelle: "Autres charges (loyer, transport, électricité…)", m: mois.autresCharges, a: annee.autresCharges, signe: "− " },
+    { libelle: "Bénéfice", m: mois.benefice, a: annee.benefice, fort: true },
+  ];
+  const sansCout = Math.max(mois.articlesSansCout, annee.articlesSansCout);
+  return (
+    <section aria-labelledby="titre-resultat" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
+      <h2 id="titre-resultat" className="text-base font-bold text-heading">Marge et bénéfice</h2>
+      <table className="w-full text-[14px]">
+        <thead>
+          <tr className="text-left text-[12px] text-muted">
+            <th className="py-1 font-medium">FCFA</th>
+            <th className="py-1 text-right font-medium">Ce mois</th>
+            <th className="py-1 text-right font-medium">Cette année</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lignes.map((l) => (
+            <tr key={l.libelle} className={`border-t border-line ${l.fort ? "font-bold text-heading" : ""}`}>
+              <td className="py-2 pr-2">{l.libelle}</td>
+              <td className="py-2 text-right">
+                <Montant valeur={l.m} signe={l.signe} />
+              </td>
+              <td className="py-2 text-right">
+                <Montant valeur={l.a} signe={l.signe} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {mois.benefice === null && (
+        <p className="text-[13px] leading-[19px] text-muted">Vos autres charges sont suivies par votre cabinet : le bénéfice figurera dans ses comptes.</p>
+      )}
+      {sansCout > 0 && (
+        <p className="rounded-xl bg-warning-bg p-3 text-[13px] leading-[19px] text-warning-ink">
+          {sansCout} article{sansCout > 1 ? "s" : ""} vendu{sansCout > 1 ? "s" : ""} sans coût d&apos;achat connu : la marge est surestimée. Indiquez leur coût par une entrée en stock ou un achat.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function heure(iso: string): string {
   return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" });
 }
@@ -52,6 +120,7 @@ async function ContenuAccueil() {
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Douala" });
   const prenom = profil.nom.split(" ")[0];
   const ventesJour = p.ventesJour.caisse + p.ventesJour.factures;
+  const resultat = (p as typeof p & AvecResultat).resultat;
 
   return (
     <CadreTelephone nomDossier={profil.dossier.raisonSociale} actif="accueil" large>
@@ -122,6 +191,8 @@ async function ContenuAccueil() {
           </dl>
         </section>
       )}
+
+      {resultat && <BlocResultat mois={resultat.mois} annee={resultat.annee} />}
 
       {p.stock.alertes.length > 0 && (
         <section aria-labelledby="titre-alertes" className="overflow-hidden rounded-2xl border border-line bg-surface">
