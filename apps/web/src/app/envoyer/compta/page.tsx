@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { lireBalance, lireProfil, listerPieces, type LigneBalance } from "@/lib/api";
+import { lireBalance, lirePilotage, lireProfil, listerPieces, type LigneBalance } from "@/lib/api";
 import { formatMontant } from "@/lib/format";
 import { CadreTelephone } from "@/components/cadre-telephone";
 import { BoutonToutComptabiliser } from "./boutons-compta";
@@ -17,6 +17,9 @@ const TRESORERIE = [
 ];
 const BOUTON_SECONDAIRE =
   "flex h-11 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-[15px] font-bold text-ink hover:bg-survol";
+
+// Coût d'achat des articles vendus dans l'année, calculé par le pilotage (bloc 8d)
+type AvecCoutVentes = { resultat?: { annee: { coutVentes: number } } };
 
 function solde(lignes: LigneBalance[], prefixe: string): number {
   return lignes.filter((l) => l.compte.startsWith(prefixe)).reduce((s, l) => s + l.debit - l.credit, 0);
@@ -39,15 +42,21 @@ async function ContenuCompta({ recherche }: { recherche: Recherche }) {
   const dossier = profil.dossier;
   await connection();
   const annee = new Date().getFullYear();
-  const [balance, exercice, pieces] = await Promise.all([
+  const [balance, exercice, pieces, pilotage] = await Promise.all([
     lireBalance(dossier.id),
     lireBalance(dossier.id, `${annee}-01-01`, `${annee}-12-31`),
     listerPieces(dossier.id),
+    lirePilotage(dossier.id),
   ]);
 
   const aComptabiliser = pieces.filter((p) => p.statut === "RECUE").length;
   const produits = exercice.lignes.filter((l) => l.compte.startsWith("7")).reduce((s, l) => s + l.credit - l.debit, 0);
   const charges = exercice.lignes.filter((l) => l.compte.startsWith("6")).reduce((s, l) => s + l.debit - l.credit, 0);
+  // Une marchandise ne coûte qu'une fois vendue : on remplace les achats de l'année par le coût d'achat de ce qui a été vendu
+  const achatsMarchandises = ["601", "602", "603"].reduce((s, p) => s + solde(exercice.lignes, p), 0);
+  const coutVentes = (pilotage as typeof pilotage & AvecCoutVentes).resultat?.annee.coutVentes ?? null;
+  const ajustementStock = coutVentes === null ? 0 : achatsMarchandises - coutVentes;
+  const benefice = produits - charges + ajustementStock;
   const comptabilisees = typeof parametres.comptabilisees === "string" ? Number(parametres.comptabilisees) : null;
   const ignorees = typeof parametres.ignorees === "string" ? Number(parametres.ignorees) : 0;
 
@@ -106,11 +115,22 @@ async function ContenuCompta({ recherche }: { recherche: Recherche }) {
         <dl className="flex flex-col gap-1.5 text-[15px]">
           <div className="flex justify-between gap-3"><dt className="text-muted">Produits</dt><dd><Montant valeur={produits} /></dd></div>
           <div className="flex justify-between gap-3"><dt className="text-muted">Charges</dt><dd><Montant valeur={charges} /></dd></div>
+          {ajustementStock !== 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">{ajustementStock > 0 ? "Marchandises achetées, pas encore vendues" : "Marchandises vendues, prises dans le stock de départ"}</dt>
+              <dd><Montant valeur={ajustementStock} /></dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3 border-t border-line pt-1.5 font-bold">
-            <dt>{produits - charges >= 0 ? "Bénéfice" : "Perte"}</dt>
-            <dd><Montant valeur={produits - charges} /></dd>
+            <dt>{benefice >= 0 ? "Bénéfice" : "Perte"}</dt>
+            <dd><Montant valeur={benefice} /></dd>
           </div>
         </dl>
+        {ajustementStock !== 0 && (
+          <p className="text-[13px] leading-[19px] text-muted">
+            Une marchandise ne devient une charge qu&apos;une fois vendue : Marly compte le coût d&apos;achat des articles vendus, et laisse en stock ceux qui restent.
+          </p>
+        )}
       </section>
 
       <div className="grid grid-cols-2 gap-2">
