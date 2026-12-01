@@ -14,7 +14,15 @@ import { CoquilleCabinet } from "@/components/coquille-cabinet";
 import { IconeExport, IconePlus } from "@/components/icones";
 import { Pastille, type Ton } from "@/components/pastille";
 
-type Filtre = "relancer" | "valider" | "exporter" | null;
+type Filtre = "relancer" | "valider" | "exporter" | "miens" | "silencieux" | null;
+
+const SILENCE_JOURS = 30;
+
+// Rien reçu depuis 30 jours : le client a peut-être oublié Marly, ou change de comptable
+function silencieux(d: LigneTableau, maintenant: Date): boolean {
+  if (!d.derniereLe) return true;
+  return maintenant.getTime() - new Date(d.derniereLe).getTime() > SILENCE_JOURS * 24 * 60 * 60 * 1000;
+}
 
 function aRelancer(d: LigneTableau): boolean {
   return d.aCompleter > 0 || d.demandees > 0;
@@ -66,7 +74,7 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
   ]);
   const nbDemandes = demandesEntreprises.length;
   const filtre: Filtre =
-    brut === "relancer" || brut === "valider" || brut === "exporter" ? brut : null;
+    brut === "relancer" || brut === "valider" || brut === "exporter" || brut === "miens" || brut === "silencieux" ? brut : null;
 
   await connection();
   const maintenant = new Date();
@@ -80,8 +88,14 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
   const avancement = totalAttendues > 0 ? Math.round((totalRecues / totalAttendues) * 100) : 100;
   const urgent = jours <= 3;
 
+  const silencieuxListe = dossiers.filter((d) => silencieux(d, maintenant));
+  const miens = dossiers.filter((d) => d.responsable?.id === profil.id);
   const visibles = dossiers.filter((d) =>
-    filtre === "relancer"
+    filtre === "miens"
+      ? d.responsable?.id === profil.id
+      : filtre === "silencieux"
+        ? silencieux(d, maintenant)
+        : filtre === "relancer"
       ? aRelancer(d)
       : filtre === "valider"
         ? d.aValider > 0
@@ -91,9 +105,11 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
   );
   const filtres: { cle: Filtre; libelle: string; nombre: number }[] = [
     { cle: null, libelle: "Tous", nombre: dossiers.length },
+    { cle: "miens", libelle: "Les miens", nombre: miens.length },
     { cle: "relancer", libelle: "À relancer", nombre: aRelancerListe.length },
     { cle: "valider", libelle: "À valider", nombre: dossiers.filter((d) => d.aValider > 0).length },
     { cle: "exporter", libelle: "À exporter", nombre: dossiers.filter((d) => d.pretesExport > 0).length },
+    { cle: "silencieux", libelle: "Silencieux", nombre: silencieuxListe.length },
   ];
   const lienAValider = tableau.premiereAValiderId
     ? `/pieces/${tableau.premiereAValiderId}`
@@ -132,6 +148,21 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
             à rejoindre votre cabinet.
           </span>
           <span className="font-bold underline">Voir les demandes</span>
+        </Link>
+      )}
+
+      {silencieuxListe.length > 0 && dossiers.length > 0 && (
+        <Link
+          href="/dossiers?filtre=silencieux#dossiers"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning-line bg-warning-bg px-6 py-4 text-warning-ink hover:opacity-90"
+        >
+          <span>
+            <strong>
+              {silencieuxListe.length} client{silencieuxListe.length > 1 ? "s n'ont" : " n'a"} rien envoyé depuis {SILENCE_JOURS} jours.
+            </strong>{" "}
+            Un message maintenant évite une course à l&apos;échéance.
+          </span>
+          <span className="font-bold underline">Voir les clients silencieux</span>
         </Link>
       )}
 
@@ -238,6 +269,7 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
                     <th scope="col" className="px-3 py-3 text-right font-medium">À valider</th>
                     <th scope="col" className="px-3 py-3 text-right font-medium">Demandées</th>
                     <th scope="col" className="px-3 py-3 font-medium">Dernier envoi</th>
+                    <th scope="col" className="px-3 py-3 font-medium">Suivi par</th>
                     <th scope="col" className="px-6 py-3 font-medium">Statut</th>
                   </tr>
                 </thead>
@@ -287,7 +319,21 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
                           )}
                         </td>
                         <td className="px-3 py-3.5 text-right tabular-nums">{d.demandees}</td>
-                        <td className="px-3 py-3.5 text-muted">{ilYa(d.derniereLe, maintenant)}</td>
+                        <td className={`px-3 py-3.5 ${silencieux(d, maintenant) ? "font-medium text-danger-ink" : "text-muted"}`}>
+                          {d.derniereLe ? ilYa(d.derniereLe, maintenant) : "Jamais"}
+                        </td>
+                        <td className="px-3 py-3.5">
+                          {d.responsable ? (
+                            <span className="flex items-center gap-2">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-info-bg text-[12px] font-bold text-info-ink">
+                                {initiales(d.responsable.nom)}
+                              </span>
+                              <span className="text-[14px]">{prenom(d.responsable.nom)}</span>
+                            </span>
+                          ) : (
+                            <span className="text-[14px] text-muted">Personne</span>
+                          )}
+                        </td>
                         <td className="px-6 py-3.5">
                           <Pastille ton={s.ton}>{s.texte}</Pastille>
                         </td>
@@ -296,7 +342,7 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
                   })}
                   {visibles.length === 0 && (
                     <tr className="border-t border-line">
-                      <td colSpan={6} className="px-6 py-6 text-muted">
+                      <td colSpan={7} className="px-6 py-6 text-muted">
                         Aucun dossier dans cette catégorie.
                       </td>
                     </tr>

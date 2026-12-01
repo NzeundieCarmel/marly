@@ -81,7 +81,8 @@ model Utilisateur {
   role                  Role
   cabinet               Cabinet                @relation(fields: [cabinetId], references: [id])
   cabinetId             String
-  dossier               Dossier?               @relation(fields: [dossierId], references: [id])
+  dossier               Dossier?               @relation("UtilisateursDuDossier", fields: [dossierId], references: [id])
+  dossiersSuivis        Dossier[]              @relation("DossiersSuivis")
   dossierId             String?
   piecesValidees        Piece[]                @relation("PiecesValidees")
   demandesCreees        DemandePiece[]
@@ -118,7 +119,9 @@ model Dossier {
   sessionsCaisse    SessionCaisse[]
   achats            Achat[]
   devis             Devis[]
-  utilisateurs      Utilisateur[]
+  utilisateurs      Utilisateur[]         @relation("UtilisateursDuDossier")
+  responsable       Utilisateur?          @relation("DossiersSuivis", fields: [responsableId], references: [id], onDelete: SetNull)
+  responsableId     String?
   creeLe            DateTime              @default(now())
 }
 

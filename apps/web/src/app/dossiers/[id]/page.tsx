@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import {
   lireAcces,
   lireApercuExport,
+  lireDossier,
   lireProfil,
   listerDemandes,
   listerDossiers,
@@ -19,6 +20,7 @@ import { GestionAcces } from "@/components/gestion-acces";
 import { Pastille, type Ton } from "@/components/pastille";
 import { DemandesDossier } from "./demandes-dossier";
 import { ExportSage } from "./export-sage";
+import { ResponsableDossier } from "./responsable";
 
 const STATUTS: Record<StatutPiece, { ton: Ton; texte: string }> = {
   EN_ATTENTE: { ton: "neutral", texte: "En attente" },
@@ -35,7 +37,7 @@ const BOUTON_PRINCIPAL =
 
 async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [profil, dossiers, pieces, demandes, apercuExport, lotsExport, acces] = await Promise.all([
+  const [profil, dossiers, pieces, demandes, apercuExport, lotsExport, acces, fiche, equipe] = await Promise.all([
     lireProfil(),
     listerDossiers(),
     listerPieces(id),
@@ -43,7 +45,12 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
     lireApercuExport(id),
     listerExports(id),
     lireAcces(id),
+    lireDossier(id),
+    lireAcces(),
   ]);
+  const collaborateurs = equipe.membres
+    .filter((m) => m.role === "RESPONSABLE" || m.role === "COMPTABLE")
+    .map((m) => ({ id: m.id, nom: m.nom }));
   const dossier = dossiers.find((d) => d.id === id);
   if (!dossier) {
     notFound();
@@ -93,6 +100,10 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
           </div>
         )}
       </header>
+
+      {peutGerer && (
+        <ResponsableDossier dossierId={dossier.id} responsableId={fiche.responsableId ?? null} membres={collaborateurs} />
+      )}
 
       <DemandesDossier
         dossierId={dossier.id}

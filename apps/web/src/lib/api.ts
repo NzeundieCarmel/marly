@@ -174,6 +174,7 @@ export interface FicheDossier {
   niu: string | null;
   rccm: string | null;
   tauxTva: number;
+  responsableId?: string | null;
 }
 
 export function lireDossier(dossierId: string): Promise<FicheDossier> {
@@ -226,6 +227,7 @@ export interface LigneTableau {
   pretesExport: number;
   derniereLe: string | null;
   premiereAValiderId: string | null;
+  responsable?: { id: string; nom: string } | null;
 }
 
 export interface Activite {

@@ -18,6 +18,7 @@ export interface LigneTableau {
   pretesExport: number;
   derniereLe: Date | null;
   premiereAValiderId: string | null;
+  responsable: { id: string; nom: string } | null;
 }
 
 export interface Activite {
@@ -52,7 +53,12 @@ export class TableauDeBordService {
   async lire(utilisateur: ChargeJeton): Promise<TableauDeBord> {
     const dossiers = await this.prisma.dossier.findMany({
       where: { cabinetId: utilisateur.cabinetId },
-      select: { id: true, raisonSociale: true, regime: true },
+      select: {
+        id: true,
+        raisonSociale: true,
+        regime: true,
+        responsable: { select: { id: true, nom: true } },
+      },
       orderBy: { raisonSociale: 'asc' },
     });
     const ids = dossiers.map((d) => d.id);
@@ -214,6 +220,7 @@ export class TableauDeBordService {
         derniereLe: dates.length > 0 ? new Date(Math.max(...dates)) : null,
         premiereAValiderId:
           aValiderListe.find((p) => p.dossierId === d.id)?.id ?? null,
+        responsable: d.responsable,
       };
     });
 

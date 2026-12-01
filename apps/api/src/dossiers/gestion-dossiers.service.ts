@@ -15,6 +15,7 @@ export interface FicheDossier {
   niu: string | null;
   rccm: string | null;
   tauxTva: number;
+  responsableId: string | null;
 }
 
 const SELECTION = {
@@ -24,6 +25,7 @@ const SELECTION = {
   niu: true,
   rccm: true,
   tauxTva: true,
+  responsableId: true,
 } as const;
 
 function versFiche(
@@ -84,6 +86,36 @@ export class GestionDossiersService {
         rccm: dto.rccm ?? null,
         cabinetId: utilisateur.cabinetId,
       },
+      select: SELECTION,
+    });
+    return versFiche(dossier);
+  }
+
+  // Collaborateur du cabinet qui suit le dossier ; null : personne
+  async changerResponsable(
+    id: string,
+    responsableId: string | null,
+    utilisateur: ChargeJeton,
+  ): Promise<FicheDossier> {
+    await this.lire(id, utilisateur);
+    if (responsableId) {
+      const membre = await this.prisma.utilisateur.findFirst({
+        where: {
+          AND: [
+            { id: responsableId },
+            { cabinetId: utilisateur.cabinetId },
+            { role: { in: ['RESPONSABLE', 'COMPTABLE'] } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (!membre) {
+        throw new NotFoundException('Collaborateur introuvable');
+      }
+    }
+    const dossier = await this.prisma.dossier.update({
+      where: { id },
+      data: { responsableId },
       select: SELECTION,
     });
     return versFiche(dossier);

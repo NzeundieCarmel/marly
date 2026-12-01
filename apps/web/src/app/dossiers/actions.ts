@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { API_URL } from "@/lib/api";
 import { lireJeton } from "@/lib/session";
@@ -73,4 +74,43 @@ export async function modifierDossier(
   donnees: FormData,
 ): Promise<EtatDossier> {
   return enregistrer("PATCH", `/dossiers/${encodeURIComponent(dossierId)}`, donnees);
+}
+
+export interface EtatResponsable {
+  erreur: string | null;
+  ok: boolean;
+}
+
+// Collaborateur qui suit le dossier : vide = personne
+export async function changerResponsable(
+  dossierId: string,
+  _etat: EtatResponsable,
+  donnees: FormData,
+): Promise<EtatResponsable> {
+  const jeton = await lireJeton();
+  if (!jeton) {
+    redirect("/connexion");
+  }
+  const responsableId = String(donnees.get("responsableId") ?? "") || null;
+  let reponse: Response;
+  try {
+    reponse = await fetch(`${API_URL}/dossiers/${encodeURIComponent(dossierId)}/responsable`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ responsableId }),
+      cache: "no-store",
+    });
+  } catch {
+    return { erreur: "Le serveur Marly est injoignable. Réessaie dans un instant.", ok: false };
+  }
+  if (reponse.status === 401) {
+    redirect("/connexion?expiree=1");
+  }
+  if (!reponse.ok) {
+    const corps = (await reponse.json().catch(() => null)) as { message?: string | string[] } | null;
+    const message = Array.isArray(corps?.message) ? corps.message[0] : corps?.message;
+    return { erreur: message ?? "L'enregistrement a échoué. Réessaie.", ok: false };
+  }
+  revalidatePath("/dossiers");
+  return { erreur: null, ok: true };
 }

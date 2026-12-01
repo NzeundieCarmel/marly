@@ -54,6 +54,13 @@ export class CreerDossierDto {
   rccm?: string | null;
 }
 
+export class ResponsableDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 40)
+  responsableId?: string | null;
+}
+
 export class ModifierDossierDto {
   @Transform(texte)
   @IsOptional()
