@@ -306,6 +306,46 @@ export function lireRevision(dossierId: string, annee?: number): Promise<Revisio
   return appelerApi<Revision>(`/dossiers/${encodeURIComponent(dossierId)}/revision${filtre}`);
 }
 
+export interface LigneActif {
+  ref: string;
+  libelle: string;
+  total: boolean;
+  brut: number;
+  amort: number;
+  net: number;
+  netN1: number;
+}
+
+export interface LigneEtat {
+  ref: string;
+  libelle: string;
+  total: boolean;
+  montant: number;
+  montantN1: number;
+}
+
+export interface Coherence {
+  code: string;
+  titre: string;
+  resultat: string;
+  gravite: Gravite;
+}
+
+export interface EtatsFinanciers {
+  annee: number;
+  ecritures: number;
+  avecN1: boolean;
+  actif: LigneActif[];
+  passif: LigneEtat[];
+  resultat: LigneEtat[];
+  coherences: Coherence[];
+}
+
+export function lireEtatsFinanciers(dossierId: string, annee?: number): Promise<EtatsFinanciers> {
+  const filtre = annee ? `?annee=${annee}` : "";
+  return appelerApi<EtatsFinanciers>(`/dossiers/${encodeURIComponent(dossierId)}/etats-financiers${filtre}`);
+}
+
 
 export interface Comptable {
   id: string;

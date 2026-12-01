@@ -17,6 +17,8 @@ import { GrandLivreService } from './grand-livre.service';
 import { MemoireComptesService } from './memoire-comptes.service';
 import { RevisionController } from './revision.controller';
 import { RevisionService } from './revision.service';
+import { EtatsFinanciersController } from './etats-financiers.controller';
+import { EtatsFinanciersService } from './etats-financiers.service';
 import { TraitementSerieController } from './traitement-serie.controller';
 import { TraitementSerieService } from './traitement-serie.service';
 
@@ -31,6 +33,7 @@ import { TraitementSerieService } from './traitement-serie.service';
     LectureController,
     TraitementSerieController,
     RevisionController,
+    EtatsFinanciersController,
   ],
   providers: [
     ComptabiliteService,
@@ -42,6 +45,7 @@ import { TraitementSerieService } from './traitement-serie.service';
     LectureService,
     TraitementSerieService,
     RevisionService,
+    EtatsFinanciersService,
   ],
   exports: [GrandLivreService],
 })
