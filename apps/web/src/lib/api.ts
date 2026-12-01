@@ -281,6 +281,31 @@ export function listerPiecesATraiter(dossierId?: string): Promise<PieceATraiter[
   return appelerApi<PieceATraiter[]>(`/cabinet/pieces${filtre}`);
 }
 
+export type Gravite = "BLOQUANT" | "A_REGARDER" | "CONFORME";
+
+export interface Controle {
+  code: string;
+  cycle: string;
+  titre: string;
+  resultat: string;
+  gravite: Gravite;
+  details: string[];
+}
+
+export interface Revision {
+  annee: number;
+  ecritures: number;
+  controles: Controle[];
+  conformes: number;
+  bloquants: number;
+  aRegarder: number;
+}
+
+export function lireRevision(dossierId: string, annee?: number): Promise<Revision> {
+  const filtre = annee ? `?annee=${annee}` : "";
+  return appelerApi<Revision>(`/dossiers/${encodeURIComponent(dossierId)}/revision${filtre}`);
+}
+
 
 export interface Comptable {
   id: string;

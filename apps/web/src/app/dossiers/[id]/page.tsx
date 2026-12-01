@@ -95,6 +95,9 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
             <Link href={`/dossiers/${dossier.id}/reprise`} className={BOUTON_SECONDAIRE}>
               Reprendre la balance
             </Link>
+            <Link href={`/dossiers/${dossier.id}/revision`} className={BOUTON_SECONDAIRE}>
+              Révision
+            </Link>
             {premiereAValider && (
               <Link href={`/pieces/${premiereAValider.id}`} className={BOUTON_PRINCIPAL}>
                 Valider les pièces ({dossier.aValider})
