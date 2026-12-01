@@ -930,3 +930,67 @@ export interface Pilotage {
 export function lirePilotage(dossierId: string): Promise<Pilotage> {
   return appelerApi<Pilotage>(`/dossiers/${encodeURIComponent(dossierId)}/pilotage`);
 }
+
+// Honoraires du cabinet : lettres de mission, factures aux clients et encaissements
+export type Periodicite = "MENSUELLE" | "TRIMESTRIELLE" | "ANNUELLE";
+export type EtatHonoraires = "PAYEE" | "PARTIELLE" | "EN_RETARD" | "A_PAYER" | "ANNULEE";
+
+export interface LettreMission {
+  montantHt: number;
+  periodicite: Periodicite;
+  avecTva: boolean;
+  missions: string | null;
+  dateDebut: string;
+  actif: boolean;
+}
+
+export interface FactureHonorairesResume {
+  id: string;
+  numero: string;
+  dossierId: string;
+  client: string;
+  periode: string;
+  libelle: string;
+  totalTtc: number;
+  montantRegle: number;
+  reste: number;
+  etat: EtatHonoraires;
+  dateEmission: string;
+  dateEcheance: string;
+}
+
+export interface FactureHonorairesDetail extends FactureHonorairesResume {
+  montantHt: number;
+  tva: number;
+  tauxTva: number;
+  clientNiu: string | null;
+  cabinet: { nom: string; niu: string | null; ville: string | null };
+  reglements: { id: string; date: string; montant: number; mode: ModeReglement }[];
+}
+
+export interface TableauHonoraires {
+  aujourdhui: string;
+  aFacturer: { dossierId: string; raisonSociale: string; periode: string; libelle: string; montantHt: number; tva: number; totalTtc: number }[];
+  clients: {
+    dossierId: string;
+    raisonSociale: string;
+    lettre: { montantHt: number; periodicite: Periodicite; avecTva: boolean } | null;
+    du: number;
+    enRetard: number;
+    factures: number;
+  }[];
+  factures: FactureHonorairesResume[];
+  resume: { aEncaisser: number; enRetard: number; encaisseMois: number; factureMois: number };
+}
+
+export function lireHonoraires(): Promise<TableauHonoraires> {
+  return appelerApi<TableauHonoraires>("/honoraires");
+}
+
+export function lireFactureHonoraires(id: string): Promise<FactureHonorairesDetail> {
+  return appelerApi<FactureHonorairesDetail>(`/honoraires/factures/${encodeURIComponent(id)}`);
+}
+
+export function lireLettreMission(dossierId: string): Promise<{ lettre: LettreMission | null }> {
+  return appelerApi<{ lettre: LettreMission | null }>(`/dossiers/${encodeURIComponent(dossierId)}/lettre-mission`);
+}

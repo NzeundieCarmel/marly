@@ -4,6 +4,7 @@ import type { Profil } from "@/lib/api";
 import { initiales } from "@/lib/format";
 import { seDeconnecter } from "@/app/connexion/actions";
 import { BoutonTheme } from "./bouton-theme";
+import { IconeFacture } from "./icone-facture";
 import {
   IconeDossiers,
   IconeEnvoyer,
@@ -16,7 +17,7 @@ import {
   Monogramme,
 } from "./icones";
 
-export type Rubrique = "tableau" | "valider" | "dossiers" | "fiscal" | "demandes" | "exports" | "equipe";
+export type Rubrique = "tableau" | "valider" | "dossiers" | "fiscal" | "honoraires" | "demandes" | "exports" | "equipe";
 
 const BASE = "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px]";
 const ACTIF = `${BASE} bg-nav-active font-bold text-white`;
@@ -44,6 +45,7 @@ export function CoquilleCabinet({
     { cle: "demandes", href: "/dossiers/demandes", libelle: "Demandes d'entreprises", Icone: IconeEnvoyer, compteur: demandes },
     { cle: "exports", href: "/dossiers?filtre=exporter#dossiers", libelle: "Exports Sage", Icone: IconeExport, compteur: 0 },
     { cle: "fiscal", href: "/fiscal", libelle: "Calendrier fiscal", Icone: IconeHorloge, compteur: 0 },
+    { cle: "honoraires", href: "/honoraires", libelle: "Honoraires", Icone: IconeFacture, compteur: 0 },
     { cle: "equipe", href: "/equipe", libelle: "Équipe", Icone: IconeEquipe, compteur: 0 },
   ];
 

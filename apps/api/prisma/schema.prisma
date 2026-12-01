@@ -126,6 +126,8 @@ model Dossier {
   tauxAcompte       Decimal               @default(2.2) @db.Decimal(4, 2)
   declarations      DeclarationFiscale[]
   piecesAttendues   PieceAttendue[]
+  lettreMission     LettreMission?
+  facturesHonoraires FactureHonoraires[]
   creeLe            DateTime              @default(now())
 }
 
@@ -820,4 +822,81 @@ model PieceAttendue {
   demandes    DemandePiece[]
 
   @@index([dossierId, actif])
+}
+
+enum PeriodiciteHonoraires {
+  MENSUELLE
+  TRIMESTRIELLE
+  ANNUELLE
+}
+
+enum StatutHonoraires {
+  EMISE
+  ANNULEE
+}
+
+// Lettre de mission : ce que le cabinet facture à un client, et à quel rythme
+model LettreMission {
+  id          String                @id @default(cuid())
+  dossier     Dossier               @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId   String                @unique
+  cabinetId   String
+  montantHt   Int
+  periodicite PeriodiciteHonoraires
+  avecTva     Boolean               @default(true)
+  missions    String?
+  dateDebut   DateTime
+  actif       Boolean               @default(true)
+  creeParId   String
+  creeLe      DateTime              @default(now())
+  modifieLe   DateTime              @updatedAt
+
+  @@index([cabinetId, actif])
+}
+
+// Facture d'honoraires du cabinet à un client, une par période
+model FactureHonoraires {
+  id           String                @id @default(cuid())
+  cabinetId    String
+  dossier      Dossier               @relation(fields: [dossierId], references: [id])
+  dossierId    String
+  numero       String
+  annee        Int
+  periode      String
+  libelle      String
+  montantHt    Int
+  tva          Int
+  totalTtc     Int
+  montantRegle Int                   @default(0)
+  statut       StatutHonoraires      @default(EMISE)
+  dateEmission DateTime
+  dateEcheance DateTime
+  creeParId    String
+  creeLe       DateTime              @default(now())
+  reglements   ReglementHonoraires[]
+
+  @@unique([cabinetId, numero])
+  @@unique([dossierId, periode])
+  @@index([cabinetId, statut])
+}
+
+model ReglementHonoraires {
+  id        String            @id @default(cuid())
+  facture   FactureHonoraires @relation(fields: [factureId], references: [id], onDelete: Cascade)
+  factureId String
+  date      DateTime
+  montant   Int
+  mode      ModeReglement
+  creeParId String
+  creeLe    DateTime          @default(now())
+
+  @@index([factureId])
+}
+
+model CompteurHonoraires {
+  cabinetId String
+  annee     Int
+  dernier   Int
+
+  @@id([cabinetId, annee])
 }

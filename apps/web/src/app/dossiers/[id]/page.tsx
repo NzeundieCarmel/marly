@@ -22,6 +22,7 @@ import { DemandesDossier } from "./demandes-dossier";
 import { ExportSage } from "./export-sage";
 import { ResponsableDossier } from "./responsable";
 import { PiecesAttendues } from "./pieces-attendues";
+import { LettreMissionDossier } from "./lettre-mission";
 
 const STATUTS: Record<StatutPiece, { ton: Ton; texte: string }> = {
   EN_ATTENTE: { ton: "neutral", texte: "En attente" },
@@ -125,6 +126,12 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
       {peutGerer && (
         <Suspense fallback={null}>
           <PiecesAttendues dossierId={dossier.id} />
+        </Suspense>
+      )}
+
+      {peutGerer && (
+        <Suspense fallback={null}>
+          <LettreMissionDossier dossierId={dossier.id} peutModifier={profil.role === "RESPONSABLE"} />
         </Suspense>
       )}
 

@@ -14,6 +14,7 @@ import { SanteModule } from './sante/sante.module';
 import { TableauDeBordModule } from './tableau-de-bord/tableau-de-bord.module';
 import { AuditModule } from './audit/audit.module';
 import { FiscalModule } from './fiscal/fiscal.module';
+import { HonorairesModule } from './honoraires/honoraires.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { FiscalModule } from './fiscal/fiscal.module';
     FacturationModule,
     AuditModule,
     FiscalModule,
+    HonorairesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
