@@ -21,6 +21,7 @@ import { Pastille, type Ton } from "@/components/pastille";
 import { DemandesDossier } from "./demandes-dossier";
 import { ExportSage } from "./export-sage";
 import { ResponsableDossier } from "./responsable";
+import { PiecesAttendues } from "./pieces-attendues";
 
 const STATUTS: Record<StatutPiece, { ton: Ton; texte: string }> = {
   EN_ATTENTE: { ton: "neutral", texte: "En attente" },
@@ -120,6 +121,12 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
         echeanceParDefaut={echeanceParDefaut}
         peutGerer={peutGerer}
       />
+
+      {peutGerer && (
+        <Suspense fallback={null}>
+          <PiecesAttendues dossierId={dossier.id} />
+        </Suspense>
+      )}
 
       <section
         aria-labelledby="titre-pieces"

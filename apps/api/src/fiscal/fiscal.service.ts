@@ -188,9 +188,10 @@ export class FiscalService {
         where: {
           dossierId: { in: ids },
           statut: StatutDemande.OUVERTE,
-          creeLe: { gte: debut, lt: fin },
+          // Demandes du mois, ou demandes automatiques rattachées à un mois déclaré
+          OR: [{ creeLe: { gte: debut, lt: fin } }, { periode: { not: null } }],
         },
-        select: { dossierId: true, creeLe: true },
+        select: { dossierId: true, creeLe: true, periode: true },
       }),
       this.prisma.declarationFiscale.findMany({
         where: { dossierId: { in: ids } },
@@ -238,7 +239,7 @@ export class FiscalService {
       enAttente.set(cle, (enAttente.get(cle) ?? 0) + 1);
     }
     for (const d of demandes) {
-      const cle = `${d.dossierId}:${jourIso(d.creeLe).slice(0, 7)}`;
+      const cle = `${d.dossierId}:${d.periode ?? jourIso(d.creeLe).slice(0, 7)}`;
       enAttente.set(cle, (enAttente.get(cle) ?? 0) + 1);
     }
     const declarees = new Map(

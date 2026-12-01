@@ -93,6 +93,7 @@ export function DemandesDossier({
                 <span className="font-medium">{d.description}</span>
                 <span className="text-sm text-muted">
                   {d.pieceId ? "Pièce renvoyée · " : ""}À fournir avant le {formatDate(d.echeance)}
+                  {d.relanceLe ? " · Rappel envoyé" : ""}
                 </span>
               </div>
               {peutGerer && (

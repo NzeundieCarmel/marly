@@ -72,7 +72,7 @@ async function ContenuEnvoi() {
         dossierId={dossier.id}
         prenom={prenom(profil.nom)}
         nomDossier={dossier.raisonSociale}
-        demandes={ouvertes.map((d) => ({ id: d.id, description: d.description, aReprendre: d.pieceId !== null }))}
+        demandes={ouvertes.map((d) => ({ id: d.id, description: d.description, aReprendre: d.pieceId !== null, relancee: Boolean(d.relanceLe) }))}
         echeanceTexte={echeanceTexte}
         dernier={dernier}
         autonome={profil.autonome}

@@ -54,6 +54,8 @@ export interface Demande {
   reponseId: string | null;
   creeLe: string;
   satisfaiteLe: string | null;
+  periode?: string | null;
+  relanceLe?: string | null;
 }
 
 export interface LigneEcriture {
@@ -136,6 +138,16 @@ export function lirePiece(pieceId: string): Promise<DetailPiece> {
 
 export function listerDemandes(dossierId: string): Promise<Demande[]> {
   return appelerApi<Demande[]>(`/dossiers/${encodeURIComponent(dossierId)}/demandes`);
+}
+
+export interface PieceAttendue {
+  id: string;
+  description: string;
+  creeLe: string;
+}
+
+export function listerPiecesAttendues(dossierId: string): Promise<PieceAttendue[]> {
+  return appelerApi<PieceAttendue[]>(`/dossiers/${encodeURIComponent(dossierId)}/pieces-attendues`);
 }
 
 

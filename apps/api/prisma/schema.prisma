@@ -125,6 +125,7 @@ model Dossier {
   centreImpots      CentreImpots          @default(CDI)
   tauxAcompte       Decimal               @default(2.2) @db.Decimal(4, 2)
   declarations      DeclarationFiscale[]
+  piecesAttendues   PieceAttendue[]
   creeLe            DateTime              @default(now())
 }
 
@@ -191,7 +192,13 @@ model DemandePiece {
   demandeParId String
   creeLe       DateTime      @default(now())
   satisfaiteLe DateTime?
+  // Demande créée automatiquement depuis une pièce attendue, pour un mois (AAAA-MM)
+  attendue     PieceAttendue? @relation(fields: [attendueId], references: [id], onDelete: SetNull)
+  attendueId   String?
+  periode      String?
+  relanceLe    DateTime?
 
+  @@unique([attendueId, periode])
   @@index([dossierId, statut])
 }
 
@@ -799,4 +806,18 @@ model DeclarationFiscale {
   declareeParId String
 
   @@unique([dossierId, type, periode])
+}
+
+// Pièce que le cabinet attend chaque mois d'un client : Marly en tire une demande au début du mois
+model PieceAttendue {
+  id          String         @id @default(cuid())
+  dossier     Dossier        @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId   String
+  description String
+  actif       Boolean        @default(true)
+  creeParId   String
+  creeLe      DateTime       @default(now())
+  demandes    DemandePiece[]
+
+  @@index([dossierId, actif])
 }

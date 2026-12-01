@@ -21,6 +21,7 @@ export interface DemandeOuverte {
   id: string;
   description: string;
   aReprendre: boolean;
+  relancee?: boolean;
 }
 
 export interface DernierEnvoi {
@@ -647,8 +648,12 @@ export function EcranEnvoi({
             <div key={d.id} className={`flex items-center justify-between gap-2.5 px-4 py-3 ${i > 0 ? "border-t border-line" : ""}`}>
               <span className="flex min-w-0 flex-col">
                 <span className="text-[15px] font-medium">{d.description}</span>
-                <span className={`text-[13px] ${d.aReprendre ? "text-warning-ink" : "text-muted"}`}>
-                  {d.aReprendre ? "Pièce à reprendre" : "Demandée par votre cabinet"}
+                <span className={`text-[13px] ${d.aReprendre || d.relancee ? "text-warning-ink" : "text-muted"}`}>
+                  {d.aReprendre
+                    ? "Pièce à reprendre"
+                    : d.relancee
+                      ? "Rappel : votre cabinet attend cette pièce"
+                      : "Demandée par votre cabinet"}
                 </span>
               </span>
               <label className="relative flex h-10 shrink-0 items-center rounded-full bg-action px-4 text-sm font-bold text-white focus-within:outline focus-within:outline-3 focus-within:outline-focus">
