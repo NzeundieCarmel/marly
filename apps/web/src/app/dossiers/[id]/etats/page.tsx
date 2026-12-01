@@ -132,9 +132,9 @@ async function ContenuEtats({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ annee?: string }>;
+  searchParams: Promise<{ annee?: string; erreur?: string }>;
 }) {
-  const [{ id }, { annee: brute }] = await Promise.all([params, searchParams]);
+  const [{ id }, { annee: brute, erreur }] = await Promise.all([params, searchParams]);
   const annee = Number(brute) || undefined;
   const [dossier, etats] = await Promise.all([lireDossier(id), lireEtatsFinanciers(id, annee)]);
   const bloquants = etats.coherences.filter((c) => c.gravite === "BLOQUANT").length;
@@ -161,6 +161,14 @@ async function ContenuEtats({
           </p>
         </div>
         <nav aria-label="Exercice" className="flex flex-wrap gap-2">
+          {bloquants === 0 && (
+            <a
+              href={`/api/dossiers/${dossier.id}/dsf?annee=${etats.annee}`}
+              className="inline-flex h-10 items-center rounded-xl bg-action px-4 text-sm font-bold text-white hover:bg-action-hover"
+            >
+              Télécharger la DSF (Excel DGI)
+            </a>
+          )}
           <Link
             href={`/dossiers/${dossier.id}/revision?annee=${etats.annee}`}
             className="inline-flex h-10 items-center rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-survol"
@@ -179,6 +187,12 @@ async function ContenuEtats({
         </nav>
       </header>
 
+      {erreur && (
+        <p role="alert" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-ink">
+          {erreur}
+        </p>
+      )}
+
       <section
         aria-label="Résumé"
         className={`flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl px-6 py-5 ${
@@ -195,7 +209,7 @@ async function ContenuEtats({
         </span>
         <span className="text-base">
           {bloquants > 0
-            ? `${bloquants} incohérence${bloquants > 1 ? "s" : ""} à corriger avant la DSF.`
+            ? `${bloquants} incohérence${bloquants > 1 ? "s" : ""} à corriger avant de télécharger la DSF.`
             : aRegarder > 0
               ? `États cohérents, ${aRegarder} point${aRegarder > 1 ? "s" : ""} à regarder.`
               : "États cohérents."}
@@ -223,7 +237,7 @@ async function ContenuEtats({
       </Section>
 
       <p className="text-[13px] leading-[19px] text-muted">
-        Les états sont calculés à partir de toutes les écritures du dossier : pièces validées, caisse, achats, règlements, saisies et reprise de balance. Les références (AD, BZ, XI…) sont celles de la liasse SYSCOHADA, pour reporter les montants dans la DSF.
+        Les états sont calculés à partir de toutes les écritures du dossier : pièces validées, caisse, achats, règlements, saisies et reprise de balance. Les références (AD, BZ, XI…) sont celles de la liasse SYSCOHADA. La DSF téléchargée reprend le modèle Excel de la DGI (système normal) avec l&apos;identification du client, le bilan et le compte de résultat remplis : les notes annexes, le tableau des flux de trésorerie et les fiches R1 à R3 restent à compléter avant le téléversement sur impots.cm.
       </p>
     </CadreCabinet>
   );
@@ -234,7 +248,7 @@ export default function PageEtatsFinanciers({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ annee?: string }>;
+  searchParams: Promise<{ annee?: string; erreur?: string }>;
 }) {
   return (
     <Suspense fallback={<p className="p-6 text-muted">Calcul des états financiers…</p>}>

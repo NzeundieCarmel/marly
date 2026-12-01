@@ -19,6 +19,8 @@ import { RevisionController } from './revision.controller';
 import { RevisionService } from './revision.service';
 import { EtatsFinanciersController } from './etats-financiers.controller';
 import { EtatsFinanciersService } from './etats-financiers.service';
+import { DsfController } from './dsf/dsf.controller';
+import { DsfService } from './dsf/dsf.service';
 import { TraitementSerieController } from './traitement-serie.controller';
 import { TraitementSerieService } from './traitement-serie.service';
 
@@ -34,6 +36,7 @@ import { TraitementSerieService } from './traitement-serie.service';
     TraitementSerieController,
     RevisionController,
     EtatsFinanciersController,
+    DsfController,
   ],
   providers: [
     ComptabiliteService,
@@ -46,6 +49,7 @@ import { TraitementSerieService } from './traitement-serie.service';
     TraitementSerieService,
     RevisionService,
     EtatsFinanciersService,
+    DsfService,
   ],
   exports: [GrandLivreService],
 })

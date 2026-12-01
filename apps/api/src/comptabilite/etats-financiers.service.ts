@@ -50,10 +50,21 @@ const fcfa = (n: number) =>
 
 // Bilan SYSCOHADA révisé (système normal)
 const ACTIF: [string, string][] = [
-  ['AD', 'Immobilisations incorporelles'],
-  ['AI', 'Immobilisations corporelles'],
-  ['AQ', 'Avances et acomptes versés sur immobilisations'],
-  ['AR', 'Immobilisations financières'],
+  ['AD', 'IMMOBILISATIONS INCORPORELLES'],
+  ['AE', 'Frais de développement et de prospection'],
+  ['AF', 'Brevets, licences, logiciels et droits similaires'],
+  ['AG', 'Fonds commercial et droit au bail'],
+  ['AH', 'Autres immobilisations incorporelles'],
+  ['AI', 'IMMOBILISATIONS CORPORELLES'],
+  ['AJ', 'Terrains'],
+  ['AK', 'Bâtiments'],
+  ['AL', 'Aménagements, agencements et installations'],
+  ['AM', 'Matériel, mobilier et actifs biologiques'],
+  ['AN', 'Matériel de transport'],
+  ['AP', 'Avances et acomptes versés sur immobilisations'],
+  ['AQ', 'IMMOBILISATIONS FINANCIÈRES'],
+  ['AR', 'Titres de participation'],
+  ['AS', 'Autres immobilisations financières'],
   ['AZ', 'TOTAL ACTIF IMMOBILISÉ'],
   ['BA', 'Actif circulant HAO'],
   ['BB', 'Stocks et encours'],
@@ -69,26 +80,24 @@ const ACTIF: [string, string][] = [
   ['BU', 'Écart de conversion-Actif'],
   ['BZ', 'TOTAL GÉNÉRAL'],
 ];
+const INCORPORELLES = ['AE', 'AF', 'AG', 'AH'];
+const CORPORELLES = ['AJ', 'AK', 'AL', 'AM', 'AN'];
+const FINANCIERES_ACTIF = ['AR', 'AS'];
+const IMMOBILISE = [
+  ...INCORPORELLES,
+  ...CORPORELLES,
+  'AP',
+  ...FINANCIERES_ACTIF,
+];
 const TOTAUX_ACTIF: Record<string, string[]> = {
+  AD: INCORPORELLES,
+  AI: CORPORELLES,
+  AQ: FINANCIERES_ACTIF,
+  AZ: IMMOBILISE,
   BG: ['BH', 'BI', 'BJ'],
-  AZ: ['AD', 'AI', 'AQ', 'AR'],
   BK: ['BA', 'BB', 'BH', 'BI', 'BJ'],
   BT: ['BQ', 'BR', 'BS'],
-  BZ: [
-    'AD',
-    'AI',
-    'AQ',
-    'AR',
-    'BA',
-    'BB',
-    'BH',
-    'BI',
-    'BJ',
-    'BQ',
-    'BR',
-    'BS',
-    'BU',
-  ],
+  BZ: [...IMMOBILISE, 'BA', 'BB', 'BH', 'BI', 'BJ', 'BQ', 'BR', 'BS', 'BU'],
 };
 
 const PASSIF: [string, string][] = [
@@ -214,13 +223,21 @@ TOTAUX_RESULTAT.XI = [...TOTAUX_RESULTAT.XG, ...TOTAUX_RESULTAT.XH, 'RQ', 'RS'];
 const commence = (compte: string, ...prefixes: string[]) =>
   prefixes.some((p) => compte.startsWith(p));
 
-// Poste du bilan d'un amortissement ou d'une dépréciation (28x, 29x) selon l'immobilisation
+// Poste du bilan d'une immobilisation (compte 2x) ; ses amortissements (28x)
+// et dépréciations (29x) suivent le compte d'origine : 2845 → 245, 2913 → 213
 function posteImmobilisation(compte: string): string {
-  const c = compte[2];
-  if (c === '1' || c === '0') return 'AD';
-  if (c === '5') return 'AQ';
-  if (c === '6' || c === '7') return 'AR';
-  return 'AI';
+  if (commence(compte, '211')) return 'AE';
+  if (commence(compte, '212', '213', '214')) return 'AF';
+  if (commence(compte, '215', '216')) return 'AG';
+  if (commence(compte, '20', '21')) return 'AH';
+  if (commence(compte, '22')) return 'AJ';
+  if (commence(compte, '234', '235', '238')) return 'AL';
+  if (commence(compte, '23')) return 'AK';
+  if (commence(compte, '245')) return 'AN';
+  if (commence(compte, '25')) return 'AP';
+  if (commence(compte, '26')) return 'AR';
+  if (commence(compte, '27')) return 'AS';
+  return 'AM';
 }
 
 type Place =
@@ -253,12 +270,10 @@ function placer(compte: string, s: number): Place {
       if (commence(compte, '19')) return passif('DC');
       return null;
     case '2':
-      if (commence(compte, '28', '29'))
-        return actif(posteImmobilisation(compte), true);
-      if (commence(compte, '20', '21')) return actif('AD');
-      if (commence(compte, '25')) return actif('AQ');
-      if (commence(compte, '26', '27')) return actif('AR');
-      return actif('AI');
+      if (commence(compte, '28', '29')) {
+        return actif(posteImmobilisation(`2${compte.slice(2)}`), true);
+      }
+      return actif(posteImmobilisation(compte));
     case '3':
       return actif('BB', commence(compte, '39'));
     case '4':
