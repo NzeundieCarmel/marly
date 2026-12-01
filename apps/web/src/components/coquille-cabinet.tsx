@@ -38,7 +38,7 @@ export function CoquilleCabinet({
 }) {
   const liens: { cle: Rubrique; href: string; libelle: string; Icone: typeof IconeTableau; compteur: number }[] = [
     { cle: "tableau", href: "/dossiers", libelle: "Tableau de bord", Icone: IconeTableau, compteur: 0 },
-    { cle: "valider", href: lienAValider, libelle: "Pièces à valider", Icone: IconeValider, compteur: aValider },
+    { cle: "valider", href: aValider > 0 ? "/pieces" : lienAValider, libelle: "Pièces à traiter", Icone: IconeValider, compteur: aValider },
     { cle: "dossiers", href: "/dossiers#dossiers", libelle: "Dossiers clients", Icone: IconeDossiers, compteur: 0 },
     { cle: "demandes", href: "/dossiers/demandes", libelle: "Demandes d'entreprises", Icone: IconeEnvoyer, compteur: demandes },
     { cle: "exports", href: "/dossiers?filtre=exporter#dossiers", libelle: "Exports Sage", Icone: IconeExport, compteur: 0 },

@@ -259,6 +259,28 @@ export function lireTableauDeBord(): Promise<TableauDeBord> {
   return appelerApi<TableauDeBord>("/tableau-de-bord");
 }
 
+export type Confiance = "APPRISE" | "VENTE" | "A_VERIFIER" | "INCOMPLETE";
+
+export interface PieceATraiter {
+  id: string;
+  numero: string | null;
+  date: string;
+  montantTtc: number;
+  fournisseur: string | null;
+  categorie: string;
+  dossier: { id: string; raisonSociale: string };
+  journal: string;
+  lignes: { compte: string; libelle: string; tiers: string | null; debit: number; credit: number }[];
+  souvenir: { compte: string; fois: number; source: "dossier" | "cabinet" } | null;
+  confiance: Confiance;
+}
+
+// Pièces reçues de tous les dossiers du cabinet, avec l'écriture proposée
+export function listerPiecesATraiter(dossierId?: string): Promise<PieceATraiter[]> {
+  const filtre = dossierId ? `?dossier=${encodeURIComponent(dossierId)}` : "";
+  return appelerApi<PieceATraiter[]>(`/cabinet/pieces${filtre}`);
+}
+
 
 export interface Comptable {
   id: string;

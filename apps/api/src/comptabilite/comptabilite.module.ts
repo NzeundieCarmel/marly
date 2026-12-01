@@ -15,6 +15,8 @@ import { ComptabiliteService } from './comptabilite.service';
 import { GrandLivreController } from './grand-livre.controller';
 import { GrandLivreService } from './grand-livre.service';
 import { MemoireComptesService } from './memoire-comptes.service';
+import { TraitementSerieController } from './traitement-serie.controller';
+import { TraitementSerieService } from './traitement-serie.service';
 
 @Module({
   imports: [DossiersModule, FacturationModule, StockModule],
@@ -25,6 +27,7 @@ import { MemoireComptesService } from './memoire-comptes.service';
     AchatsController,
     PilotageController,
     LectureController,
+    TraitementSerieController,
   ],
   providers: [
     ComptabiliteService,
@@ -34,6 +37,7 @@ import { MemoireComptesService } from './memoire-comptes.service';
     AchatsService,
     PilotageService,
     LectureService,
+    TraitementSerieService,
   ],
   exports: [GrandLivreService],
 })
