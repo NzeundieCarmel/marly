@@ -18,6 +18,9 @@ async function ContenuEquipe() {
             Journal d&apos;activité
           </Link>
         )}
+        <Link href="/equipe/cabinet" className="self-start py-1 text-sm font-bold text-link underline">
+          Coordonnées du cabinet
+        </Link>
       </div>
       <div className="max-w-3xl">
         <GestionAcces

@@ -12,12 +12,42 @@ import {
 } from '@prisma/client';
 import type { ChargeJeton } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
-import type { EncaissementDto, LettreMissionDto } from './dto/honoraires.dto';
+import type {
+  EncaissementDto,
+  FicheCabinetDto,
+  LettreMissionDto,
+} from './dto/honoraires.dto';
 
 // Taux normal de la TVA au Cameroun (19,25 % avec les centimes additionnels)
 const TAUX_TVA = 19.25;
 const DELAI_PAIEMENT_JOURS = 15;
 const UN_JOUR_MS = 86_400_000;
+
+const FICHE_CABINET = {
+  nom: true,
+  niu: true,
+  rccm: true,
+  ville: true,
+  adresse: true,
+  telephone: true,
+  email: true,
+  banque: true,
+  compte: true,
+} as const;
+
+const vide = (valeur: string | undefined) => (valeur ? valeur : null);
+
+const INCLURE_FACTURE = {
+  dossier: { select: { raisonSociale: true, niu: true } },
+  reglements: {
+    orderBy: [{ date: 'asc' as const }, { creeLe: 'asc' as const }],
+    select: { id: true, date: true, montant: true, mode: true },
+  },
+} satisfies Prisma.FactureHonorairesInclude;
+
+type FactureChargee = Prisma.FactureHonorairesGetPayload<{
+  include: typeof INCLURE_FACTURE;
+}>;
 
 const NOMS_MOIS = [
   'janvier',
@@ -319,26 +349,18 @@ export class HonorairesService {
   private async charger(utilisateur: ChargeJeton, id: string) {
     const f = await this.prisma.factureHonoraires.findFirst({
       where: { id, cabinetId: utilisateur.cabinetId },
-      include: {
-        dossier: { select: { raisonSociale: true, niu: true } },
-        reglements: {
-          orderBy: [{ date: 'asc' }, { creeLe: 'asc' }],
-          select: { id: true, date: true, montant: true, mode: true },
-        },
-      },
+      include: INCLURE_FACTURE,
     });
     if (!f) throw new NotFoundException('Facture introuvable');
     return f;
   }
 
-  async lireFacture(utilisateur: ChargeJeton, id: string) {
-    const [f, cabinet] = await Promise.all([
-      this.charger(utilisateur, id),
-      this.prisma.cabinet.findUnique({
-        where: { id: utilisateur.cabinetId },
-        select: { nom: true, niu: true, ville: true },
-      }),
-    ]);
+  // La facture avec les coordonnées actuelles du cabinet qui l'a émise
+  private async detail(f: FactureChargee) {
+    const cabinet = await this.prisma.cabinet.findUnique({
+      where: { id: f.cabinetId },
+      select: FICHE_CABINET,
+    });
     return {
       ...versResume(f, aujourdhui()),
       montantHt: f.montantHt,
@@ -348,10 +370,85 @@ export class HonorairesService {
       cabinet: {
         nom: cabinet?.nom ?? '',
         niu: cabinet?.niu ?? null,
+        rccm: cabinet?.rccm ?? null,
         ville: cabinet?.ville ?? null,
+        adresse: cabinet?.adresse ?? null,
+        telephone: cabinet?.telephone ?? null,
+        email: cabinet?.email ?? null,
+        banque: cabinet?.banque ?? null,
+        compte: cabinet?.compte ?? null,
       },
       reglements: f.reglements,
     };
+  }
+
+  async lireFacture(utilisateur: ChargeJeton, id: string) {
+    return this.detail(await this.charger(utilisateur, id));
+  }
+
+  private dossierDe(utilisateur: ChargeJeton): string {
+    if (!utilisateur.dossierId) {
+      throw new ForbiddenException('Aucun dossier rattaché à ce compte');
+    }
+    return utilisateur.dossierId;
+  }
+
+  // Pour l'entreprise : les factures d'honoraires reçues de son cabinet
+  async mesFactures(utilisateur: ChargeJeton) {
+    const dossierId = this.dossierDe(utilisateur);
+    const ceJour = aujourdhui();
+    const factures = await this.prisma.factureHonoraires.findMany({
+      where: { dossierId, statut: StatutHonoraires.EMISE },
+      orderBy: [{ dateEmission: 'desc' }, { numero: 'desc' }],
+      take: 50,
+      include: { dossier: { select: { raisonSociale: true } } },
+    });
+    const resumes = factures.map((f) => versResume(f, ceJour));
+    return {
+      factures: resumes,
+      du: resumes.reduce((t, f) => t + f.reste, 0),
+      enRetard: resumes
+        .filter((f) => f.etat === 'EN_RETARD')
+        .reduce((t, f) => t + f.reste, 0),
+    };
+  }
+
+  async maFacture(utilisateur: ChargeJeton, id: string) {
+    const dossierId = this.dossierDe(utilisateur);
+    const f = await this.prisma.factureHonoraires.findFirst({
+      where: { id, dossierId, statut: StatutHonoraires.EMISE },
+      include: INCLURE_FACTURE,
+    });
+    if (!f) throw new NotFoundException('Facture introuvable');
+    return this.detail(f);
+  }
+
+  async lireFicheCabinet(utilisateur: ChargeJeton) {
+    const cabinet = await this.prisma.cabinet.findUnique({
+      where: { id: utilisateur.cabinetId },
+      select: FICHE_CABINET,
+    });
+    if (!cabinet) throw new NotFoundException('Cabinet introuvable');
+    return cabinet;
+  }
+
+  async modifierFicheCabinet(utilisateur: ChargeJeton, dto: FicheCabinetDto) {
+    this.exigerResponsable(utilisateur);
+    await this.prisma.cabinet.update({
+      where: { id: utilisateur.cabinetId },
+      data: {
+        nom: dto.nom,
+        niu: vide(dto.niu),
+        rccm: vide(dto.rccm),
+        ville: vide(dto.ville),
+        adresse: vide(dto.adresse),
+        telephone: vide(dto.telephone),
+        email: vide(dto.email),
+        banque: vide(dto.banque),
+        compte: vide(dto.compte),
+      },
+    });
+    return this.lireFicheCabinet(utilisateur);
   }
 
   async encaisser(utilisateur: ChargeJeton, id: string, dto: EncaissementDto) {

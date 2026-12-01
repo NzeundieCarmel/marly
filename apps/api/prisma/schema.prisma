@@ -64,6 +64,12 @@ model Cabinet {
   autonome      Boolean               @default(false)
   partenaire    Boolean               @default(false)
   ville         String?
+  adresse       String?
+  telephone     String?
+  email         String?
+  rccm          String?
+  banque        String?
+  compte        String?
   rattachements DemandeRattachement[]
   creeLe        DateTime              @default(now())
   utilisateurs  Utilisateur[]

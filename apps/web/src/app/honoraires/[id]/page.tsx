@@ -1,13 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import {
-  lireFactureHonoraires,
-  lireProfil,
-  type FactureDocument,
-  type FactureHonorairesDetail,
-  type ModeReglement,
-} from "@/lib/api";
+import { lireFactureHonoraires, lireProfil, type ModeReglement } from "@/lib/api";
+import { documentHonoraires } from "@/lib/document-honoraires";
 import { BoutonImprimer } from "@/components/boutons-document";
 import { DocumentFacture } from "@/components/document-facture";
 import { annulerHonoraires, encaisserHonoraires } from "../actions";
@@ -30,44 +25,6 @@ const BOUTON_SECONDAIRE =
 const CHAMP = "h-11 rounded-xl border border-line-strong bg-surface px-3 text-[15px]";
 
 type Recherche = Promise<{ erreur?: string; encaisse?: string; annulee?: string }>;
-
-// Le même gabarit que les factures des entreprises : le cabinet est l'émetteur, le client est le dossier
-function versDocument(f: FactureHonorairesDetail): FactureDocument {
-  return {
-    type: "FACTURE",
-    statut: "EMISE",
-    numero: f.numero,
-    dateEmission: f.dateEmission,
-    dateEcheance: f.dateEcheance,
-    regime: "REEL",
-    tauxTva: f.tauxTva,
-    tauxRetenue: 0,
-    totalHt: f.montantHt,
-    totalTva: f.tva,
-    totalTtc: f.totalTtc,
-    retenue: 0,
-    netAPayer: f.totalTtc,
-    client: { nom: f.client, adresse: null, niu: f.clientNiu, telephone: null, email: null },
-    emetteur: {
-      raisonSociale: f.cabinet.nom,
-      niu: f.cabinet.niu,
-      rccm: null,
-      regime: "REEL",
-      formeJuridique: "Cabinet d'expertise comptable",
-      adresse: f.cabinet.ville,
-      telephone: null,
-      email: null,
-      centreImpots: null,
-      banque: null,
-      compte: null,
-      conditionsPaiement: `Payable avant le ${dateFr(f.dateEcheance)}.`,
-      penalitesRetard: null,
-    },
-    lignes: [{ designation: f.libelle, detail: "Selon la lettre de mission", quantite: 1, prixUnitaire: f.montantHt, totalHt: f.montantHt }],
-    factureOrigine: null,
-    avoir: null,
-  };
-}
 
 async function ContenuFacture({ params, recherche }: { params: Promise<{ id: string }>; recherche: Recherche }) {
   const [{ id }, { erreur, encaisse, annulee }] = await Promise.all([params, recherche]);
@@ -157,7 +114,7 @@ async function ContenuFacture({ params, recherche }: { params: Promise<{ id: str
         </section>
       </div>
 
-      <DocumentFacture document={versDocument(f)} />
+      <DocumentFacture document={documentHonoraires(f)} />
     </div>
   );
 }

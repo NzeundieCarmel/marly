@@ -4,6 +4,7 @@ import { lireProfil } from "@/lib/api";
 import { CadreTelephone } from "@/components/cadre-telephone";
 import { seDeconnecter } from "@/app/connexion/actions";
 import { DeconnexionPartout } from "@/components/deconnexion-partout";
+import { HonorairesCabinet } from "./honoraires-cabinet";
 import Link from "next/link";
 
 async function ContenuProfil() {
@@ -48,6 +49,12 @@ async function ContenuProfil() {
           )}
         </div>
       </dl>
+
+      {!profil.autonome && (
+        <Suspense fallback={null}>
+          <HonorairesCabinet />
+        </Suspense>
+      )}
 
       <section aria-labelledby="titre-donnees" className="flex flex-col gap-2 rounded-2xl bg-sunken p-4">
         <h2 id="titre-donnees" className="text-base font-bold">Vos données</h2>

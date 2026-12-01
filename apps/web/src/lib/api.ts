@@ -964,7 +964,17 @@ export interface FactureHonorairesDetail extends FactureHonorairesResume {
   tva: number;
   tauxTva: number;
   clientNiu: string | null;
-  cabinet: { nom: string; niu: string | null; ville: string | null };
+  cabinet: {
+    nom: string;
+    niu: string | null;
+    rccm: string | null;
+    ville: string | null;
+    adresse: string | null;
+    telephone: string | null;
+    email: string | null;
+    banque: string | null;
+    compte: string | null;
+  };
   reglements: { id: string; date: string; montant: number; mode: ModeReglement }[];
 }
 
@@ -993,4 +1003,35 @@ export function lireFactureHonoraires(id: string): Promise<FactureHonorairesDeta
 
 export function lireLettreMission(dossierId: string): Promise<{ lettre: LettreMission | null }> {
   return appelerApi<{ lettre: LettreMission | null }>(`/dossiers/${encodeURIComponent(dossierId)}/lettre-mission`);
+}
+
+export interface FicheCabinet {
+  nom: string;
+  niu: string | null;
+  rccm: string | null;
+  ville: string | null;
+  adresse: string | null;
+  telephone: string | null;
+  email: string | null;
+  banque: string | null;
+  compte: string | null;
+}
+
+export function lireFicheCabinet(): Promise<FicheCabinet> {
+  return appelerApi<FicheCabinet>("/cabinet/fiche");
+}
+
+// Pour l'entreprise : les factures d'honoraires de son cabinet
+export interface MesHonoraires {
+  factures: FactureHonorairesResume[];
+  du: number;
+  enRetard: number;
+}
+
+export function lireMesHonoraires(): Promise<MesHonoraires> {
+  return appelerApi<MesHonoraires>("/mes-honoraires");
+}
+
+export function lireMonHonoraire(id: string): Promise<FactureHonorairesDetail> {
+  return appelerApi<FactureHonorairesDetail>(`/mes-honoraires/${encodeURIComponent(id)}`);
 }

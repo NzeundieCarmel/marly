@@ -1,6 +1,9 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsEmail,
+  Length,
+  ValidateIf,
   IsIn,
   IsInt,
   IsOptional,
@@ -51,4 +54,70 @@ export class EncaissementDto {
 
   @IsIn(MODES_REGLEMENT, { message: 'Mode de règlement invalide' })
   mode!: (typeof MODES_REGLEMENT)[number];
+}
+
+const texte = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+const code = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.replace(/\s+/g, '').toUpperCase() : value;
+
+// Coordonnées du cabinet, reprises sur ses factures d'honoraires ; un champ vide efface la valeur
+export class FicheCabinetDto {
+  @Transform(texte)
+  @IsString()
+  @Length(2, 120, {
+    message: 'Le nom du cabinet doit faire entre 2 et 120 caractères',
+  })
+  nom!: string;
+
+  @Transform(code)
+  @ValidateIf((o: FicheCabinetDto) => Boolean(o.niu))
+  @IsString()
+  @Matches(/^[A-Z]\d{12}[A-Z]$/, {
+    message:
+      'Le NIU doit avoir 14 caractères : une lettre, 12 chiffres, une lettre (ex. : M012345678901A)',
+  })
+  niu?: string;
+
+  @IsOptional()
+  @Transform(code)
+  @IsString()
+  @MaxLength(40, { message: 'Le RCCM doit faire 40 caractères au maximum' })
+  rccm?: string;
+
+  @IsOptional()
+  @Transform(texte)
+  @IsString()
+  @MaxLength(80)
+  ville?: string;
+
+  @IsOptional()
+  @Transform(texte)
+  @IsString()
+  @MaxLength(200, { message: "L'adresse doit faire 200 caractères au maximum" })
+  adresse?: string;
+
+  @IsOptional()
+  @Transform(texte)
+  @IsString()
+  @MaxLength(30)
+  telephone?: string;
+
+  @Transform(texte)
+  @ValidateIf((o: FicheCabinetDto) => Boolean(o.email))
+  @IsEmail({}, { message: 'Adresse e-mail invalide' })
+  @MaxLength(254)
+  email?: string;
+
+  @IsOptional()
+  @Transform(texte)
+  @IsString()
+  @MaxLength(80)
+  banque?: string;
+
+  @IsOptional()
+  @Transform(texte)
+  @IsString()
+  @MaxLength(60)
+  compte?: string;
 }
