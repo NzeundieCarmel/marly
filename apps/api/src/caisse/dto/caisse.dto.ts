@@ -38,6 +38,13 @@ export class LigneVenteDto {
   @Min(1)
   @Max(100_000)
   quantite!: number;
+
+  // Prix négocié au comptoir, TTC ; absent : le prix de la fiche article
+  @IsOptional()
+  @IsInt({ message: 'Le prix doit être un nombre entier de FCFA' })
+  @Min(0)
+  @Max(100_000_000)
+  prixUnitaire?: number;
 }
 
 export class VenteDto {

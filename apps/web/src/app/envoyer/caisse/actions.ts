@@ -88,13 +88,20 @@ export async function encaisser(_etat: EtatCaisse, donnees: FormData): Promise<E
   if (mode !== "ESPECES" && mode !== "MTN_MOMO" && mode !== "ORANGE_MONEY") {
     return { erreur: "Choisissez le mode de paiement." };
   }
-  let lignes: { articleId: string; quantite: number }[] = [];
+  let lignes: { articleId: string; quantite: number; prixUnitaire?: number }[] = [];
   try {
     const brut: unknown = JSON.parse(String(donnees.get("lignes") ?? "[]"));
     if (Array.isArray(brut)) {
       lignes = brut
-        .filter((l): l is { articleId: string; quantite: number } => typeof l?.articleId === "string" && Number.isInteger(l?.quantite) && l.quantite > 0)
-        .map((l) => ({ articleId: l.articleId, quantite: l.quantite }));
+        .filter(
+          (l): l is { articleId: string; quantite: number; prixUnitaire?: number } =>
+            typeof l?.articleId === "string" && Number.isInteger(l?.quantite) && l.quantite > 0,
+        )
+        .map((l) => ({
+          articleId: l.articleId,
+          quantite: l.quantite,
+          prixUnitaire: Number.isInteger(l.prixUnitaire) && (l.prixUnitaire ?? -1) >= 0 ? l.prixUnitaire : undefined,
+        }));
     }
   } catch {
     lignes = [];

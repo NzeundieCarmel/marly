@@ -259,7 +259,8 @@ export class CaisseService {
       if (!a) {
         throw new NotFoundException('Article introuvable');
       }
-      const totalTtc = a.prixVente * l.quantite;
+      const prix = l.prixUnitaire ?? a.prixVente;
+      const totalTtc = prix * l.quantite;
       const totalHt = Math.round((totalTtc * 10000) / (10000 + a.tauxTva));
       return {
         ordre: index + 1,
@@ -267,7 +268,7 @@ export class CaisseService {
         nom: a.nom,
         suiviStock: a.suiviStock,
         quantite: l.quantite,
-        prixUnitaire: a.prixVente,
+        prixUnitaire: prix,
         tauxTva: a.tauxTva,
         totalHt,
         tva: totalTtc - totalHt,

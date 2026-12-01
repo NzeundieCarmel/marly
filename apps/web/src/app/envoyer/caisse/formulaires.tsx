@@ -87,6 +87,7 @@ export function PointDeVente({ dossierId, articles }: { dossierId: string; artic
   const [mode, setMode] = useState<ModeCaisse>("ESPECES");
   const [recu, setRecu] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [prix, setPrix] = useState<Record<string, string>>({});
 
   const categories = useMemo(
     () => [...new Set(articles.map((a) => a.categorie).filter((c): c is string => Boolean(c)))].sort(),
@@ -101,10 +102,14 @@ export function PointDeVente({ dossierId, articles }: { dossierId: string; artic
   // Peu d'articles : toutes les tuiles. Beaucoup : seulement le résultat d'une recherche ou d'une catégorie
   const parcourir = !q && !categorie && articles.length > TUILES_MAX;
   const visibles = parcourir ? [] : filtres.slice(0, 24);
+  // Prix négocié au comptoir : celui de la fiche est proposé, le vendeur peut le changer pour ce ticket
+  const saisiePrix = (a: ArticleCaisse) => (prix[a.id] ?? "").replace(/[\s\u00a0\u202f]/g, "");
+  const prixDe = (a: ArticleCaisse): number => (/^\d+$/.test(saisiePrix(a)) ? Number(saisiePrix(a)) : a.prixVente);
   const lignes = articles
     .filter((a) => (panier[a.id] ?? 0) > 0)
-    .map((a) => ({ article: a, quantite: panier[a.id] }));
-  const total = lignes.reduce((s, l) => s + l.article.prixVente * l.quantite, 0);
+    .map((a) => ({ article: a, quantite: panier[a.id], prixUnitaire: prixDe(a) }));
+  const total = lignes.reduce((s, l) => s + l.prixUnitaire * l.quantite, 0);
+  const prixInvalide = lignes.some((l) => saisiePrix(l.article) !== "" && !/^\d+$/.test(saisiePrix(l.article)));
   const recuNombre = Number(recu.replace(/[\s  ]/g, ""));
   const monnaie = mode === "ESPECES" && recu !== "" && Number.isFinite(recuNombre) ? recuNombre - total : null;
 
@@ -225,11 +230,14 @@ export function PointDeVente({ dossierId, articles }: { dossierId: string; artic
 
       <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 lg:sticky lg:top-20">
         <input type="hidden" name="dossierId" value={dossierId} />
-        <input type="hidden" name="lignes" value={JSON.stringify(lignes.map((l) => ({ articleId: l.article.id, quantite: l.quantite })))} />
+        <input type="hidden" name="lignes" value={JSON.stringify(lignes.map((l) => ({ articleId: l.article.id, quantite: l.quantite, prixUnitaire: l.prixUnitaire })))} />
         <div className="flex items-baseline justify-between">
           <h2 className="text-base font-bold text-heading">Ticket</h2>
           {lignes.length > 0 && (
-            <button type="button" onClick={() => setPanier({})} className="h-11 px-2 text-sm font-bold text-action">
+            <button type="button" onClick={() => {
+                setPanier({});
+                setPrix({});
+              }} className="h-11 px-2 text-sm font-bold text-action">
               Vider
             </button>
           )}
@@ -238,11 +246,29 @@ export function PointDeVente({ dossierId, articles }: { dossierId: string; artic
           <p className="text-sm text-muted">Tapez une référence ou touchez un article pour l&apos;ajouter.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
-            {lignes.map(({ article: a, quantite }) => (
+            {lignes.map(({ article: a, quantite, prixUnitaire }) => (
               <li key={a.id} className="flex items-center gap-2 py-2">
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="truncate text-[14px] text-ink">{a.nom}</span>
-                  <span className="text-[12px] tabular-nums text-muted">{formatMontant(a.prixVente * quantite)} FCFA</span>
+                  <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+                    <label className="sr-only" htmlFor={`prix-${a.id}`}>
+                      Prix unitaire de {a.nom}
+                    </label>
+                    <input
+                      id={`prix-${a.id}`}
+                      inputMode="numeric"
+                      value={prix[a.id] ?? String(a.prixVente)}
+                      onChange={(e) => setPrix((p) => ({ ...p, [a.id]: e.target.value }))}
+                      onFocus={(e) => e.target.select()}
+                      className={`h-10 w-24 rounded-lg border px-2 text-right text-[14px] tabular-nums text-ink ${prixUnitaire !== a.prixVente ? "border-action bg-info-bg" : "border-line-strong bg-surface"}`}
+                    />
+                    <span className="tabular-nums">
+                      × {quantite} = {formatMontant(prixUnitaire * quantite)} FCFA
+                    </span>
+                  </span>
+                  {prixUnitaire !== a.prixVente && (
+                    <span className="text-[12px] text-info-ink">Prix habituel : {formatMontant(a.prixVente)} FCFA</span>
+                  )}
                 </span>
                 <button type="button" aria-label={`Retirer un ${a.nom}`} onClick={() => changer(a, -1)} className={PETIT}>
                   −
@@ -291,7 +317,7 @@ export function PointDeVente({ dossierId, articles }: { dossierId: string; artic
         )}
 
         <Erreur texte={etat.erreur} />
-        <button type="submit" disabled={enCours || total <= 0 || (monnaie !== null && monnaie < 0)} className={BOUTON}>
+        <button type="submit" disabled={enCours || total <= 0 || prixInvalide || (monnaie !== null && monnaie < 0)} className={BOUTON}>
           {enCours ? "Encaissement…" : `Encaisser ${formatMontant(total)} FCFA`}
         </button>
       </form>
