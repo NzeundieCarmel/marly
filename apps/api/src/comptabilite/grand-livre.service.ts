@@ -10,6 +10,7 @@ import type { ChargeJeton } from '../auth/auth.service';
 import { DossiersService } from '../dossiers/dossiers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CompteDto, EcritureManuelleDto } from './dto/grand-livre.dto';
+import { RepriseDto } from './dto/reprise.dto';
 import {
   JOURNAUX,
   PLAN_SYSCOHADA,
@@ -237,6 +238,86 @@ export class GrandLivreService {
         erreur.code === 'P2002'
       ) {
         throw new ConflictException('Ce compte existe deja');
+      }
+      throw erreur;
+    }
+  }
+
+  // Reprise d'un dossier : la balance d'un autre logiciel entre en une écriture d'ouverture (journal OD)
+  async reprendre(
+    dossierId: string,
+    utilisateur: ChargeJeton,
+    dto: RepriseDto,
+  ): Promise<{
+    id: string;
+    numero: number;
+    comptes: number;
+    comptesCrees: number;
+  }> {
+    await this.acces(dossierId, utilisateur, true);
+    const date = jour(dto.date, 'date');
+
+    // Un compte présent plusieurs fois est regroupé ; seul son solde est repris
+    const soldes = new Map<string, { solde: number; intitule: string }>();
+    for (const l of dto.lignes) {
+      const actuel = soldes.get(l.compte) ?? { solde: 0, intitule: '' };
+      actuel.solde += l.debit - l.credit;
+      if (!actuel.intitule && l.intitule) actuel.intitule = l.intitule.trim();
+      soldes.set(l.compte, actuel);
+    }
+    const lignes = [...soldes.entries()]
+      .filter(([, s]) => s.solde !== 0)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([compte, s]) => ({
+        compte,
+        libelle: 'Reprise des soldes',
+        debit: s.solde > 0 ? s.solde : 0,
+        credit: s.solde < 0 ? -s.solde : 0,
+      }));
+
+    // Les comptes absents du plan SYSCOHADA deviennent des comptes du dossier, avec l'intitulé du fichier
+    const perso = await this.comptesPerso(dossierId);
+    const nouveaux = lignes
+      .map((l) => l.compte)
+      .filter((c) => !estCompteDuPlan(c) && !perso.has(c))
+      .map((numero) => ({
+        dossierId,
+        numero,
+        intitule: (soldes.get(numero)?.intitule || `Compte ${numero}`).slice(
+          0,
+          120,
+        ),
+      }));
+
+    try {
+      const ecriture = await this.prisma.$transaction(async (tx) => {
+        if (nouveaux.length > 0) {
+          await tx.compteDossier.createMany({
+            data: nouveaux,
+            skipDuplicates: true,
+          });
+        }
+        return this.passer(tx, {
+          dossierId,
+          journal: 'OD',
+          date,
+          libelle: `Reprise des soldes au ${dto.date.split('-').reverse().join('/')}`,
+          origine: OrigineEcriture.MANUELLE,
+          origineId: `reprise:${dto.date}`,
+          creeParId: utilisateur.sub,
+          lignes,
+        });
+      });
+      return {
+        ...ecriture,
+        comptes: lignes.length,
+        comptesCrees: nouveaux.length,
+      };
+    } catch (erreur) {
+      if (erreur instanceof ConflictException) {
+        throw new ConflictException(
+          'Une balance a déjà été reprise à cette date pour ce dossier',
+        );
       }
       throw erreur;
     }

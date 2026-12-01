@@ -12,6 +12,7 @@ import type { ChargeJeton } from '../auth/auth.service';
 import { UtilisateurCourant } from '../auth/utilisateur-courant.decorator';
 import { ComptabiliteService } from './comptabilite.service';
 import { CompteDto, EcritureManuelleDto } from './dto/grand-livre.dto';
+import { RepriseDto } from './dto/reprise.dto';
 import { GrandLivreService } from './grand-livre.service';
 
 @Controller('dossiers/:dossierId/comptabilite')
@@ -55,6 +56,16 @@ export class GrandLivreController {
     @UtilisateurCourant() utilisateur: ChargeJeton,
   ) {
     return this.compta.comptabiliserEnAttente(dossierId, utilisateur);
+  }
+
+  // Reprise d'un dossier en cours d'exercice : balance importée depuis Sage ou Excel
+  @Post('reprise')
+  reprendre(
+    @Param('dossierId') dossierId: string,
+    @UtilisateurCourant() utilisateur: ChargeJeton,
+    @Body() dto: RepriseDto,
+  ) {
+    return this.grandLivre.reprendre(dossierId, utilisateur, dto);
   }
 
   @Get('journal')
