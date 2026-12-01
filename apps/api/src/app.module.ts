@@ -13,6 +13,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { SanteModule } from './sante/sante.module';
 import { TableauDeBordModule } from './tableau-de-bord/tableau-de-bord.module';
 import { AuditModule } from './audit/audit.module';
+import { FiscalModule } from './fiscal/fiscal.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AuditModule } from './audit/audit.module';
     RattachementsModule,
     FacturationModule,
     AuditModule,
+    FiscalModule,
   ],
   controllers: [AppController],
   providers: [AppService],

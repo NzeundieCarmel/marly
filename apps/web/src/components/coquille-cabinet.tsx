@@ -9,13 +9,14 @@ import {
   IconeEnvoyer,
   IconeEquipe,
   IconeExport,
+  IconeHorloge,
   IconeSortie,
   IconeTableau,
   IconeValider,
   Monogramme,
 } from "./icones";
 
-export type Rubrique = "tableau" | "valider" | "dossiers" | "demandes" | "exports" | "equipe";
+export type Rubrique = "tableau" | "valider" | "dossiers" | "fiscal" | "demandes" | "exports" | "equipe";
 
 const BASE = "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px]";
 const ACTIF = `${BASE} bg-nav-active font-bold text-white`;
@@ -42,6 +43,7 @@ export function CoquilleCabinet({
     { cle: "dossiers", href: "/dossiers#dossiers", libelle: "Dossiers clients", Icone: IconeDossiers, compteur: 0 },
     { cle: "demandes", href: "/dossiers/demandes", libelle: "Demandes d'entreprises", Icone: IconeEnvoyer, compteur: demandes },
     { cle: "exports", href: "/dossiers?filtre=exporter#dossiers", libelle: "Exports Sage", Icone: IconeExport, compteur: 0 },
+    { cle: "fiscal", href: "/fiscal", libelle: "Calendrier fiscal", Icone: IconeHorloge, compteur: 0 },
     { cle: "equipe", href: "/equipe", libelle: "Équipe", Icone: IconeEquipe, compteur: 0 },
   ];
 

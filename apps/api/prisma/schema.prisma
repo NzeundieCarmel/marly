@@ -122,6 +122,9 @@ model Dossier {
   utilisateurs      Utilisateur[]         @relation("UtilisateursDuDossier")
   responsable       Utilisateur?          @relation("DossiersSuivis", fields: [responsableId], references: [id], onDelete: SetNull)
   responsableId     String?
+  centreImpots      CentreImpots          @default(CDI)
+  tauxAcompte       Decimal               @default(2.2) @db.Decimal(4, 2)
+  declarations      DeclarationFiscale[]
   creeLe            DateTime              @default(now())
 }
 
@@ -770,4 +773,30 @@ model MouvementCaisse {
   creeLe    DateTime              @default(now())
 
   @@index([sessionId])
+}
+
+enum CentreImpots {
+  DGE
+  CIME
+  CDI
+}
+
+enum TypeObligation {
+  MENSUELLE
+  CNPS
+  DSF
+  IGS
+}
+
+model DeclarationFiscale {
+  id            String         @id @default(cuid())
+  dossier       Dossier        @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId     String
+  type          TypeObligation
+  periode       String
+  montant       Int?
+  declareeLe    DateTime       @default(now())
+  declareeParId String
+
+  @@unique([dossierId, type, periode])
 }

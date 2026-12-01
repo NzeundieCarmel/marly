@@ -346,6 +346,59 @@ export function lireEtatsFinanciers(dossierId: string, annee?: number): Promise<
   return appelerApi<EtatsFinanciers>(`/dossiers/${encodeURIComponent(dossierId)}/etats-financiers${filtre}`);
 }
 
+export type EtatObligation = "DECLAREE" | "PRETE" | "A_COMPLETER" | "A_PREPARER" | "EN_RETARD";
+export type TypeObligation = "MENSUELLE" | "CNPS" | "DSF" | "IGS";
+export type CentreImpots = "DGE" | "CIME" | "CDI";
+
+export interface DetailMensuel {
+  tvaCollectee: number;
+  tvaDeductible: number;
+  tvaAReverser: number;
+  creditTva: number;
+  chiffreAffaires: number;
+  tauxAcompte: number;
+  acompte: number;
+}
+
+export interface Obligation {
+  cle: string;
+  dossierId: string;
+  raisonSociale: string;
+  regime: Regime;
+  centreImpots: CentreImpots;
+  tauxAcompte: number;
+  type: TypeObligation;
+  periode: string;
+  libelle: string;
+  echeance: string;
+  montant: number | null;
+  etat: EtatObligation;
+  raison: string | null;
+  declarationId: string | null;
+  declareeLe: string | null;
+  detail: DetailMensuel | null;
+}
+
+export interface CalendrierFiscal {
+  mois: string;
+  libelleMois: string;
+  aujourdhui: string;
+  obligations: Obligation[];
+  enRetard: Obligation[];
+  resume: {
+    total: number;
+    declarees: number;
+    pretes: number;
+    aCompleter: number;
+    enRetard: number;
+  };
+}
+
+export function lireCalendrierFiscal(mois?: string): Promise<CalendrierFiscal> {
+  const filtre = mois ? `?mois=${encodeURIComponent(mois)}` : "";
+  return appelerApi<CalendrierFiscal>(`/fiscal/calendrier${filtre}`);
+}
+
 
 export interface Comptable {
   id: string;
