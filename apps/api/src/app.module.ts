@@ -18,6 +18,7 @@ import { HonorairesModule } from './honoraires/honoraires.module';
 import { ConseilModule } from './conseil/conseil.module';
 import { PaieModule } from './paie/paie.module';
 import { DiscussionModule } from './discussion/discussion.module';
+import { AvisModule } from './avis/avis.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { DiscussionModule } from './discussion/discussion.module';
     ConseilModule,
     PaieModule,
     DiscussionModule,
+    AvisModule,
   ],
   controllers: [AppController],
   providers: [AppService],

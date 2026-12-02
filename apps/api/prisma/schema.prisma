@@ -97,6 +97,8 @@ model Utilisateur {
   rattachementsCrees    DemandeRattachement[]  @relation("RattachementsCrees")
   rattachementsTraites  DemandeRattachement[]  @relation("RattachementsTraites")
   codesReinitialisation CodeReinitialisation[]
+  // Dernier e-mail de prévenance (messages, relances) : au plus un toutes les 30 minutes
+  dernierAvisLe         DateTime?
   creeLe                DateTime               @default(now())
 }
 
@@ -211,6 +213,7 @@ model DemandePiece {
   attendueId   String?
   periode      String?
   relanceLe    DateTime?
+  relanceAviseeLe DateTime?
 
   @@unique([attendueId, periode])
   @@index([dossierId, statut])
