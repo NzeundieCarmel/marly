@@ -30,6 +30,12 @@ services:
       MARLY_SECRET_RELAIS: ${MARLY_SECRET_RELAIS}
       MARLY_URL_PUBLIQUE: ${MARLY_URL_PUBLIQUE:-https://marly-compta.com}
       WEB_ORIGINE: ${MARLY_URL_PUBLIQUE:-https://marly-compta.com}
+      # Envoi des e-mails (Brevo) : valeurs dans le .env du serveur ; vides = aucun envoi
+      SMTP_HOTE: ${SMTP_HOTE:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_UTILISATEUR: ${SMTP_UTILISATEUR:-}
+      SMTP_MOT_DE_PASSE: ${SMTP_MOT_DE_PASSE:-}
+      SMTP_EXPEDITEUR: "${SMTP_EXPEDITEUR:-Marly <no-reply@marly-compta.com>}"
     volumes:
       - pieces:/app/uploads
     depends_on:
