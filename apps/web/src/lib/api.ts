@@ -1135,3 +1135,42 @@ export function lirePaie(dossierId: string, mois?: string): Promise<PaieMois> {
 export function lireBulletinPaie(dossierId: string, id: string): Promise<BulletinPaie> {
   return appelerApi<BulletinPaie>(`/dossiers/${encodeURIComponent(dossierId)}/paie/bulletins/${encodeURIComponent(id)}`);
 }
+
+// Messagerie entre le cabinet et ses clients
+export interface MessageDiscussion {
+  id: string;
+  deCabinet: boolean;
+  auteurNom: string;
+  texte: string;
+  creeLe: string;
+  luLe: string | null;
+}
+
+export interface ResumeDiscussion {
+  dossierId: string;
+  raisonSociale: string;
+  nonLus: number;
+  dernier: { deCabinet: boolean; auteurNom: string; texte: string; creeLe: string } | null;
+}
+
+export function listerDiscussions(): Promise<ResumeDiscussion[]> {
+  return appelerApi<ResumeDiscussion[]>("/discussions");
+}
+
+export function lireNonLusCabinet(): Promise<{ nonLus: number }> {
+  return appelerApi<{ nonLus: number }>("/discussions/non-lus");
+}
+
+export function lireDiscussion(dossierId: string): Promise<{ raisonSociale: string; messages: MessageDiscussion[] }> {
+  return appelerApi<{ raisonSociale: string; messages: MessageDiscussion[] }>(
+    `/dossiers/${encodeURIComponent(dossierId)}/discussion`,
+  );
+}
+
+export function lireMaDiscussion(): Promise<{ cabinet: string | null; messages: MessageDiscussion[] }> {
+  return appelerApi<{ cabinet: string | null; messages: MessageDiscussion[] }>("/ma-discussion");
+}
+
+export function lireMesNonLus(): Promise<{ nonLus: number; avecCabinet: boolean }> {
+  return appelerApi<{ nonLus: number; avecCabinet: boolean }>("/ma-discussion/non-lus");
+}

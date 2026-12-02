@@ -17,6 +17,7 @@ import { FiscalModule } from './fiscal/fiscal.module';
 import { HonorairesModule } from './honoraires/honoraires.module';
 import { ConseilModule } from './conseil/conseil.module';
 import { PaieModule } from './paie/paie.module';
+import { DiscussionModule } from './discussion/discussion.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { PaieModule } from './paie/paie.module';
     HonorairesModule,
     ConseilModule,
     PaieModule,
+    DiscussionModule,
   ],
   controllers: [AppController],
   providers: [AppService],

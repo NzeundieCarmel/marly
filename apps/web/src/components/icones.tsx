@@ -247,3 +247,11 @@ export function IconeAchats(props: Props) {
     </Trait>
   );
 }
+
+export function IconeMessage(props: Props) {
+  return (
+    <Trait {...props}>
+      <path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.5-4.6A8 8 0 1 1 21 12z" />
+    </Trait>
+  );
+}

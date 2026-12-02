@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { initiales } from "@/lib/format";
 import { BoutonTheme } from "./bouton-theme";
+import { LienMessages } from "./lien-messages";
 import {
   IconeAccueil,
   IconeAchats,
@@ -23,6 +24,7 @@ export type Onglet =
   | "achats"
   | "compta"
   | "stock"
+  | "messages"
   | "profil";
 
 interface Entree {
@@ -104,6 +106,9 @@ export function CadreTelephone({
           </Link>
           <span className="hidden truncate text-base font-bold text-heading lg:block">{nomDossier}</span>
           <div className="flex items-center gap-1">
+            <Suspense fallback={null}>
+              <LienMessages />
+            </Suspense>
             <BoutonTheme />
             <Link
               href="/envoyer/profil"

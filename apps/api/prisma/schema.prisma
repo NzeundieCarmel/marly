@@ -137,6 +137,7 @@ model Dossier {
   notesConseil      NoteConseil[]
   salaries          Salarie[]
   bulletinsPaie     BulletinPaie[]
+  messages          Message[]
   tauxPrestationsFamiliales Decimal         @default(7) @db.Decimal(4, 2)
   tauxAccidentsTravail      Decimal         @default(1.75) @db.Decimal(4, 2)
   creeLe            DateTime              @default(now())
@@ -975,4 +976,20 @@ model BulletinPaie {
 
   @@unique([salarieId, periode])
   @@index([dossierId, periode])
+}
+
+// Message échangé entre le cabinet et l'entreprise, dans le fil du dossier
+model Message {
+  id        String    @id @default(cuid())
+  dossier   Dossier   @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId String
+  deCabinet Boolean
+  auteurId  String
+  auteurNom String
+  texte     String
+  creeLe    DateTime  @default(now())
+  luLe      DateTime?
+
+  @@index([dossierId, creeLe])
+  @@index([dossierId, deCabinet, luLe])
 }

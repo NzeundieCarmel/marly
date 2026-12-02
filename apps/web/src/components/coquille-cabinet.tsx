@@ -11,13 +11,14 @@ import {
   IconeEquipe,
   IconeExport,
   IconeHorloge,
+  IconeMessage,
   IconeSortie,
   IconeTableau,
   IconeValider,
   Monogramme,
 } from "./icones";
 
-export type Rubrique = "tableau" | "valider" | "dossiers" | "fiscal" | "honoraires" | "demandes" | "exports" | "equipe";
+export type Rubrique = "tableau" | "valider" | "dossiers" | "fiscal" | "honoraires" | "demandes" | "exports" | "equipe" | "messages";
 
 const BASE = "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px]";
 const ACTIF = `${BASE} bg-nav-active font-bold text-white`;
@@ -29,6 +30,7 @@ export function CoquilleCabinet({
   demandes,
   lienAValider,
   actif,
+  messages = 0,
   children,
 }: {
   profil: Profil;
@@ -36,12 +38,14 @@ export function CoquilleCabinet({
   demandes: number;
   lienAValider: string;
   actif: Rubrique;
+  messages?: number;
   children: ReactNode;
 }) {
   const liens: { cle: Rubrique; href: string; libelle: string; Icone: typeof IconeTableau; compteur: number }[] = [
     { cle: "tableau", href: "/dossiers", libelle: "Tableau de bord", Icone: IconeTableau, compteur: 0 },
     { cle: "valider", href: aValider > 0 ? "/pieces" : lienAValider, libelle: "Pièces à traiter", Icone: IconeValider, compteur: aValider },
     { cle: "dossiers", href: "/dossiers#dossiers", libelle: "Dossiers clients", Icone: IconeDossiers, compteur: 0 },
+    { cle: "messages", href: "/messages", libelle: "Messages", Icone: IconeMessage, compteur: messages },
     { cle: "demandes", href: "/dossiers/demandes", libelle: "Demandes d'entreprises", Icone: IconeEnvoyer, compteur: demandes },
     { cle: "exports", href: "/dossiers?filtre=exporter#dossiers", libelle: "Exports Sage", Icone: IconeExport, compteur: 0 },
     { cle: "fiscal", href: "/fiscal", libelle: "Calendrier fiscal", Icone: IconeHorloge, compteur: 0 },
