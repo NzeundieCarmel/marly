@@ -7,6 +7,7 @@ import { formatMontant, prenom } from "@/lib/format";
 import { resumerMois } from "@/lib/resume-mois";
 import { CadreTelephone } from "@/components/cadre-telephone";
 import { CarteResumeMois } from "@/components/carte-resume-mois";
+import { CarteConseil } from "./carte-conseil";
 import { EcranEnvoi, type DernierEnvoi } from "./ecran-envoi";
 
 type Etats = Record<StatutPiece, { texte: string; reussi: boolean }>;
@@ -77,7 +78,15 @@ async function ContenuEnvoi() {
         dernier={dernier}
         autonome={profil.autonome}
         clients={clients.map((c) => ({ id: c.id, nom: c.nom }))}
-        resume={profil.autonome ? <CarteResumeMois resume={resumerMois(pieces, maintenant)} /> : null}
+        resume={
+          profil.autonome ? (
+            <CarteResumeMois resume={resumerMois(pieces, maintenant)} />
+          ) : (
+            <Suspense fallback={null}>
+              <CarteConseil />
+            </Suspense>
+          )
+        }
       />
     </CadreTelephone>
   );

@@ -1035,3 +1035,45 @@ export function lireMesHonoraires(): Promise<MesHonoraires> {
 export function lireMonHonoraire(id: string): Promise<FactureHonorairesDetail> {
   return appelerApi<FactureHonorairesDetail>(`/mes-honoraires/${encodeURIComponent(id)}`);
 }
+
+// Bilan mensuel préparé par le cabinet pour son client
+export interface IndicateursConseil {
+  chiffreAffaires: number;
+  achats: number;
+  margeBrute: number;
+  charges: number;
+  resultat: number;
+  tresorerie: number;
+  creancesClients: number;
+  dettesFournisseurs: number;
+  postes: { libelle: string; montant: number }[];
+  ecritures: number;
+}
+
+export interface BilanConseil {
+  mois: string;
+  libelle: string;
+  indicateurs: IndicateursConseil;
+  precedent: IndicateursConseil;
+  points: string[];
+}
+
+export interface ConseilCabinet extends BilanConseil {
+  raisonSociale: string;
+  note: { commentaire: string | null; publieeLe: string | null } | null;
+  publications: { periode: string; publieeLe: string }[];
+}
+
+export interface MonConseil {
+  bilan: (BilanConseil & { commentaire: string | null; publieeLe: string }) | null;
+  historique: { periode: string; libelle: string }[];
+}
+
+export function lireConseil(dossierId: string, mois?: string): Promise<ConseilCabinet> {
+  const filtre = mois ? `?mois=${encodeURIComponent(mois)}` : "";
+  return appelerApi<ConseilCabinet>(`/dossiers/${encodeURIComponent(dossierId)}/conseil${filtre}`);
+}
+
+export function lireMonConseil(mois?: string): Promise<MonConseil> {
+  return appelerApi<MonConseil>(mois ? `/mon-conseil/${encodeURIComponent(mois)}` : "/mon-conseil");
+}
