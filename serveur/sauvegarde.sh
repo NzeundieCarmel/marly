@@ -2,6 +2,8 @@
 # Sauvegarde nocturne de la base Marly : un fichier compressé par nuit, les 14 derniers sont gardés.
 # Lancée par cron (voir installer-sauvegarde.sh). Ne modifie jamais la base.
 set -euo pipefail
+# Fichiers lisibles par marly seul : ils contiennent les données des clients
+umask 077
 
 DOSSIER="$HOME/sauvegardes/auto"
 GARDER=14
