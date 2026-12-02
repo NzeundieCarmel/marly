@@ -135,6 +135,10 @@ model Dossier {
   lettreMission     LettreMission?
   facturesHonoraires FactureHonoraires[]
   notesConseil      NoteConseil[]
+  salaries          Salarie[]
+  bulletinsPaie     BulletinPaie[]
+  tauxPrestationsFamiliales Decimal         @default(7) @db.Decimal(4, 2)
+  tauxAccidentsTravail      Decimal         @default(1.75) @db.Decimal(4, 2)
   creeLe            DateTime              @default(now())
 }
 
@@ -441,6 +445,7 @@ enum OrigineEcriture {
   MANUELLE
   ACHAT
   REGLEMENT
+  PAIE
 }
 
 // Grand livre : chaque ecriture equilibree de l'entreprise, quelle que soit son origine
@@ -921,4 +926,53 @@ model NoteConseil {
   modifieLe    DateTime  @updatedAt
 
   @@unique([dossierId, periode])
+}
+
+enum StatutBulletin {
+  VALIDE
+  ANNULE
+}
+
+// Salarié d'une entreprise cliente, dont le cabinet tient la paie
+model Salarie {
+  id           String         @id @default(cuid())
+  dossier      Dossier        @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId    String
+  nom          String
+  poste        String?
+  matricule    String?
+  numeroCnps   String?
+  dateEmbauche DateTime
+  salaireBase  Int
+  actif        Boolean        @default(true)
+  creeParId    String
+  creeLe       DateTime       @default(now())
+  bulletins    BulletinPaie[]
+
+  @@index([dossierId, actif])
+}
+
+// Bulletin mensuel : calcul figé au moment de l'établir ; un annulé libère le mois (periode~id)
+model BulletinPaie {
+  id          String         @id @default(cuid())
+  dossier     Dossier        @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId   String
+  salarie     Salarie        @relation(fields: [salarieId], references: [id], onDelete: Cascade)
+  salarieId   String
+  periode     String
+  statut      StatutBulletin @default(VALIDE)
+  salarieFige Json
+  calcul      Json
+  brutTotal   Int
+  netAPayer   Int
+  cnps        Int
+  impots      Int
+  coutTotal   Int
+  ecritureId  String?
+  creeParId   String
+  creeLe      DateTime       @default(now())
+  annuleLe    DateTime?
+
+  @@unique([salarieId, periode])
+  @@index([dossierId, periode])
 }

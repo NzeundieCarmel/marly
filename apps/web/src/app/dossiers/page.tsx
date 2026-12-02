@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import {
@@ -77,6 +78,8 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
     brut === "relancer" || brut === "valider" || brut === "exporter" || brut === "miens" || brut === "silencieux" ? brut : null;
 
   await connection();
+  // La date du jour est lue à chaque visite (Next.js 16.3+ : io() avant new Date())
+  await io();
   const maintenant = new Date();
   const echeance = prochaineEcheance(maintenant);
   const jours = joursAvant(echeance, maintenant);

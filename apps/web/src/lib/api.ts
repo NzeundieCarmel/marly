@@ -1077,3 +1077,61 @@ export function lireConseil(dossierId: string, mois?: string): Promise<ConseilCa
 export function lireMonConseil(mois?: string): Promise<MonConseil> {
   return appelerApi<MonConseil>(mois ? `/mon-conseil/${encodeURIComponent(mois)}` : "/mon-conseil");
 }
+
+// Paie : salariés du client, bulletins mensuels et charges à déclarer
+export interface SalariePaie {
+  id: string;
+  nom: string;
+  poste: string | null;
+  matricule: string | null;
+  numeroCnps: string | null;
+  dateEmbauche: string;
+  salaireBase: number;
+  actif: boolean;
+  bulletin: { id: string; brutTotal: number; netAPayer: number } | null;
+}
+
+export interface PaieMois {
+  mois: string;
+  libelle: string;
+  raisonSociale: string;
+  parametres: { tauxPrestationsFamiliales: number; tauxAccidentsTravail: number };
+  salaries: SalariePaie[];
+  totaux: { bulletins: number; brut: number; net: number; cnps: number; impots: number; cout: number };
+}
+
+export interface CalculPaie {
+  salaireBase: number;
+  primes: number;
+  indemnites: number;
+  brutTaxable: number;
+  brutTotal: number;
+  baseCnps: number;
+  salarie: { cnps: number; irpp: number; cac: number; cfc: number; rav: number; tdl: number; total: number };
+  employeur: { pension: number; prestationsFamiliales: number; accidentsTravail: number; cfc: number; fne: number; total: number };
+  taux: { prestationsFamiliales: number; accidentsTravail: number };
+  netImposableAnnuel: number;
+  netAPayer: number;
+  coutTotal: number;
+}
+
+export interface BulletinPaie {
+  id: string;
+  periode: string;
+  libelle: string;
+  statut: "VALIDE" | "ANNULE";
+  annuleLe: string | null;
+  creeLe: string;
+  employeur: { raisonSociale: string; niu: string | null };
+  salarie: { nom: string; poste: string | null; matricule: string | null; numeroCnps: string | null; dateEmbauche: string };
+  calcul: CalculPaie;
+}
+
+export function lirePaie(dossierId: string, mois?: string): Promise<PaieMois> {
+  const filtre = mois ? `?mois=${encodeURIComponent(mois)}` : "";
+  return appelerApi<PaieMois>(`/dossiers/${encodeURIComponent(dossierId)}/paie${filtre}`);
+}
+
+export function lireBulletinPaie(dossierId: string, id: string): Promise<BulletinPaie> {
+  return appelerApi<BulletinPaie>(`/dossiers/${encodeURIComponent(dossierId)}/paie/bulletins/${encodeURIComponent(id)}`);
+}

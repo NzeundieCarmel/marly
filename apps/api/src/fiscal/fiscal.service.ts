@@ -109,6 +109,7 @@ interface Totaux {
   chiffreAffaires: number;
   salaires: number;
   cnps: number;
+  retenues: number;
 }
 
 interface DossierFiscal {
@@ -168,7 +169,7 @@ export class FiscalService {
         where: {
           dossierId: { in: ids },
           date: { gte: debut, lt: fin },
-          OR: ['443', '445', '70', '66', '431'].map((p) => ({
+          OR: ['443', '445', '70', '66', '431', '447'].map((p) => ({
             compte: { startsWith: p },
           })),
           // Les écritures de liquidation de la TVA (444) ne comptent pas
@@ -217,6 +218,7 @@ export class FiscalService {
           chiffreAffaires: 0,
           salaires: 0,
           cnps: 0,
+          retenues: 0,
         };
         totaux.set(cle, t);
       }
@@ -231,6 +233,7 @@ export class FiscalService {
       else if (m.compte.startsWith('70')) t.chiffreAffaires += credit - debit;
       else if (m.compte.startsWith('66')) t.salaires += debit - credit;
       else if (m.compte.startsWith('431')) t.cnps += credit - debit;
+      else if (m.compte.startsWith('447')) t.retenues += credit - debit;
     }
 
     const enAttente = new Map<string, number>();
@@ -347,8 +350,10 @@ export class FiscalService {
           ajouter(
             TypeObligation.CNPS,
             cleMois(periode),
-            `Cotisations CNPS · ${libelleMois(periode)}`,
-            (t?.cnps ?? 0) > 0 ? (t?.cnps ?? 0) : null,
+            `Salaires : CNPS et impôts retenus · ${libelleMois(periode)}`,
+            (t?.cnps ?? 0) + (t?.retenues ?? 0) > 0
+              ? (t?.cnps ?? 0) + (t?.retenues ?? 0)
+              : null,
             null,
             etat,
             raison,

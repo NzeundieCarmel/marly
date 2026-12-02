@@ -314,7 +314,7 @@ async function ContenuFiscal({
       </section>
 
       <p className="text-[13px] leading-[19px] text-muted">
-        Montants tirés des écritures enregistrées dans Marly pour le mois déclaré : TVA facturée (443), TVA récupérable (445), chiffre d&apos;affaires (70) et cotisations CNPS (431). Les retenues sur salaires et sur loyers et les précomptes ne sont pas inclus. Les dates sont les échéances légales : vérifiez les reports annoncés par la DGI sur impots.cm.
+        Montants tirés des écritures enregistrées dans Marly pour le mois déclaré : TVA facturée (443), TVA récupérable (445), chiffre d&apos;affaires (70) cotisations CNPS (431) et impôts retenus sur salaires (447), alimentés par les bulletins de paie. Les retenues sur loyers et les précomptes ne sont pas inclus. Les dates sont les échéances légales : vérifiez les reports annoncés par la DGI sur impots.cm.
       </p>
     </CadreCabinet>
   );

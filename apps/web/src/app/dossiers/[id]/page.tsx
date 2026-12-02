@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import {
@@ -62,6 +63,7 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
 
   // La date du jour est lue à chaque visite, jamais figée à l'avance
   await connection();
+  await io();
   const echeanceParDefaut = versIsoJour(prochaineEcheance(new Date()));
 
   return (
@@ -105,6 +107,9 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
             </Link>
             <Link href={`/dossiers/${dossier.id}/conseil`} className={BOUTON_SECONDAIRE}>
               Bilan du mois
+            </Link>
+            <Link href={`/dossiers/${dossier.id}/paie`} className={BOUTON_SECONDAIRE}>
+              Paie
             </Link>
             {premiereAValider && (
               <Link href={`/pieces/${premiereAValider.id}`} className={BOUTON_PRINCIPAL}>
