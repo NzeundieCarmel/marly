@@ -44,10 +44,10 @@ export function CoquilleCabinet({
   const liens: { cle: Rubrique; href: string; libelle: string; Icone: typeof IconeTableau; compteur: number }[] = [
     { cle: "tableau", href: "/dossiers", libelle: "Tableau de bord", Icone: IconeTableau, compteur: 0 },
     { cle: "valider", href: aValider > 0 ? "/pieces" : lienAValider, libelle: "Pièces à traiter", Icone: IconeValider, compteur: aValider },
-    { cle: "dossiers", href: "/dossiers#dossiers", libelle: "Dossiers clients", Icone: IconeDossiers, compteur: 0 },
+    { cle: "dossiers", href: "/clients", libelle: "Dossiers clients", Icone: IconeDossiers, compteur: 0 },
     { cle: "messages", href: "/messages", libelle: "Messages", Icone: IconeMessage, compteur: messages },
-    { cle: "demandes", href: "/dossiers/demandes", libelle: "Demandes d'entreprises", Icone: IconeEnvoyer, compteur: demandes },
-    { cle: "exports", href: "/dossiers?filtre=exporter#dossiers", libelle: "Exports Sage", Icone: IconeExport, compteur: 0 },
+    { cle: "demandes", href: "/dossiers/demandes", libelle: "Demandes de suivi", Icone: IconeEnvoyer, compteur: demandes },
+    { cle: "exports", href: "/exports", libelle: "Exports Sage", Icone: IconeExport, compteur: 0 },
     { cle: "fiscal", href: "/fiscal", libelle: "Calendrier fiscal", Icone: IconeHorloge, compteur: 0 },
     { cle: "honoraires", href: "/honoraires", libelle: "Honoraires", Icone: IconeFacture, compteur: 0 },
     { cle: "equipe", href: "/equipe", libelle: "Équipe", Icone: IconeEquipe, compteur: 0 },
@@ -69,7 +69,7 @@ export function CoquilleCabinet({
               aria-current={actif === cle ? "page" : undefined}
               className={actif === cle ? ACTIF : INACTIF}
             >
-              <Icone />
+              <Icone width={20} height={20} className="shrink-0" />
               <span className="flex-grow">{libelle}</span>
               {compteur > 0 && (
                 <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-bold text-brand-900">

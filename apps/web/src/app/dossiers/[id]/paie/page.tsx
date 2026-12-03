@@ -92,7 +92,7 @@ async function ContenuPaie({ params, recherche }: { params: Promise<{ id: string
   return (
     <CadreCabinet actif="dossiers">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap gap-2 text-sm text-muted">
-        <Link href="/dossiers" className="underline">Dossiers clients</Link>
+        <Link href="/clients" className="underline">Dossiers clients</Link>
         <span aria-hidden="true">›</span>
         <Link href={`/dossiers/${id}`} className="underline">{p.raisonSociale}</Link>
         <span aria-hidden="true">›</span>

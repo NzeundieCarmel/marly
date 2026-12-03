@@ -69,7 +69,7 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
   return (
     <CadreCabinet actif="dossiers">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap gap-2 text-sm text-muted">
-        <Link href="/dossiers" className="underline">Dossiers clients</Link>
+        <Link href="/clients" className="underline">Dossiers clients</Link>
         <span aria-hidden="true">›</span>
         <span>{dossier.raisonSociale}</span>
       </nav>

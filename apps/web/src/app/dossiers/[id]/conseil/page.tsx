@@ -28,7 +28,7 @@ async function ContenuConseil({ params, recherche }: { params: Promise<{ id: str
   return (
     <CadreCabinet actif="dossiers">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap gap-2 text-sm text-muted">
-        <Link href="/dossiers" className="underline">Dossiers clients</Link>
+        <Link href="/clients" className="underline">Dossiers clients</Link>
         <span aria-hidden="true">›</span>
         <Link href={`/dossiers/${id}`} className="underline">{c.raisonSociale}</Link>
         <span aria-hidden="true">›</span>
