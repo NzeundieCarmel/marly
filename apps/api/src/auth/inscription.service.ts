@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { VERSION_CONDITIONS } from './conditions';
 import {
   InscriptionDto,
   InscriptionEntrepriseDto,
@@ -18,8 +19,6 @@ import {
 const UNE_HEURE_MS = 3_600_000;
 const CLE_GLOBALE = '*';
 const EMAIL_PRIS = 'Un compte existe déjà avec cette adresse e-mail';
-// Version des conditions acceptées à l'inscription : date de leur publication
-const VERSION_CONDITIONS = '2026-12-03';
 
 interface Session {
   id: string;

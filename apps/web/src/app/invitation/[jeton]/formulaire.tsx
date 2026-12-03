@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import type { EtatAcceptation } from "./actions";
 
@@ -72,6 +73,21 @@ export function FormulaireInvitation({
           className="h-12 rounded-xl border border-line-strong bg-surface px-3"
         />
       </div>
+
+      <label className="flex items-start gap-3 text-sm leading-[20px]">
+        <input type="checkbox" name="accepteConditions" required className="mt-0.5 h-5 w-5 shrink-0" />
+        <span>
+          J&apos;accepte les{" "}
+          <Link href="/conditions" target="_blank" className="font-bold text-link underline">
+            conditions d&apos;utilisation
+          </Link>{" "}
+          et la{" "}
+          <Link href="/confidentialite" target="_blank" className="font-bold text-link underline">
+            politique de confidentialité
+          </Link>{" "}
+          de Marly.
+        </span>
+      </label>
 
       <button
         type="submit"

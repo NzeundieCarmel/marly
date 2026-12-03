@@ -30,7 +30,11 @@ export async function accepterInvitation(
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, motDePasse }),
+        body: JSON.stringify({
+          email,
+          motDePasse,
+          accepteConditions: donnees.get("accepteConditions") === "on",
+        }),
         cache: "no-store",
       },
     );

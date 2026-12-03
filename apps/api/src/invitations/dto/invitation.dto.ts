@@ -8,6 +8,8 @@ import {
   Matches,
   MaxLength,
   ValidateIf,
+  IsBoolean,
+  Equals,
 } from 'class-validator';
 
 function texte({ value }: { value: unknown }): unknown {
@@ -74,4 +76,11 @@ export class AccepterInvitationDto {
     message: 'Le mot de passe doit contenir au moins un chiffre',
   })
   motDePasse!: string;
+
+  @IsBoolean()
+  @Equals(true, {
+    message:
+      'Acceptez les conditions d’utilisation et la politique de confidentialité',
+  })
+  accepteConditions!: boolean;
 }

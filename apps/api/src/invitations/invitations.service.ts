@@ -11,6 +11,7 @@ import type { Role, StatutInvitation } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
 import type { ChargeJeton } from '../auth/auth.service';
+import { VERSION_CONDITIONS } from '../auth/conditions';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AccepterInvitationDto,
@@ -336,6 +337,8 @@ export class InvitationsService {
             email: dto.email,
             motDePasseHache,
             role: invitation.role,
+            conditionsAccepteesLe: new Date(),
+            versionConditions: VERSION_CONDITIONS,
             cabinetId: invitation.cabinetId,
             dossierId: invitation.dossierId,
           },
