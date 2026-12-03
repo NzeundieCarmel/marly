@@ -66,6 +66,15 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
   await io();
   const echeanceParDefaut = versIsoJour(prochaineEcheance(new Date()));
 
+  const sansAcces = acces.membres.length === 0;
+  const outils = [
+    { href: `/dossiers/${dossier.id}/messages`, libelle: "Messages" },
+    { href: `/dossiers/${dossier.id}/conseil`, libelle: "Bilan du mois" },
+    { href: `/dossiers/${dossier.id}/paie`, libelle: "Paie" },
+    { href: `/dossiers/${dossier.id}/revision`, libelle: "Révision" },
+    { href: `/dossiers/${dossier.id}/etats`, libelle: "États financiers et DSF" },
+  ];
+
   return (
     <CadreCabinet actif="dossiers">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap gap-2 text-sm text-muted">
@@ -94,25 +103,7 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
         {peutGerer && (
           <div className="flex flex-wrap gap-3">
             <Link href={`/dossiers/${dossier.id}/modifier`} className={BOUTON_SECONDAIRE}>
-              Modifier
-            </Link>
-            <Link href={`/dossiers/${dossier.id}/reprise`} className={BOUTON_SECONDAIRE}>
-              Reprendre la balance
-            </Link>
-            <Link href={`/dossiers/${dossier.id}/revision`} className={BOUTON_SECONDAIRE}>
-              Révision
-            </Link>
-            <Link href={`/dossiers/${dossier.id}/etats`} className={BOUTON_SECONDAIRE}>
-              États financiers
-            </Link>
-            <Link href={`/dossiers/${dossier.id}/conseil`} className={BOUTON_SECONDAIRE}>
-              Bilan du mois
-            </Link>
-            <Link href={`/dossiers/${dossier.id}/paie`} className={BOUTON_SECONDAIRE}>
-              Paie
-            </Link>
-            <Link href={`/dossiers/${dossier.id}/messages`} className={BOUTON_SECONDAIRE}>
-              Messages
+              Modifier la fiche
             </Link>
             {premiereAValider && (
               <Link href={`/pieces/${premiereAValider.id}`} className={BOUTON_PRINCIPAL}>
@@ -124,26 +115,42 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
       </header>
 
       {peutGerer && (
+        <nav
+          aria-label="Outils du dossier"
+          className="flex flex-wrap gap-1 rounded-2xl border border-line bg-surface p-1.5"
+        >
+          {outils.map((o) => (
+            <Link
+              key={o.href}
+              href={o.href}
+              className="flex h-10 items-center rounded-xl px-4 text-[15px] font-medium text-ink hover:bg-survol"
+            >
+              {o.libelle}
+            </Link>
+          ))}
+          <Link
+            href={`/dossiers/${dossier.id}/reprise`}
+            className="ml-auto flex h-10 items-center rounded-xl px-4 text-sm text-muted hover:bg-survol"
+          >
+            Reprendre une balance
+          </Link>
+        </nav>
+      )}
+
+      {peutGerer && sansAcces && (
+        <p className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-info-bg px-5 py-4 text-[15px] text-info-ink">
+          <span>
+            <strong>Le gérant n&apos;a pas encore accès à Marly.</strong> Invitez-le pour qu&apos;il envoie ses pièces depuis
+            son téléphone.
+          </span>
+          <a href="#acces-entreprise" className="font-bold underline underline-offset-[3px]">
+            Inviter le gérant
+          </a>
+        </p>
+      )}
+
+      {peutGerer && (
         <ResponsableDossier dossierId={dossier.id} responsableId={fiche.responsableId ?? null} membres={collaborateurs} />
-      )}
-
-      <DemandesDossier
-        dossierId={dossier.id}
-        demandes={demandes}
-        echeanceParDefaut={echeanceParDefaut}
-        peutGerer={peutGerer}
-      />
-
-      {peutGerer && (
-        <Suspense fallback={null}>
-          <PiecesAttendues dossierId={dossier.id} />
-        </Suspense>
-      )}
-
-      {peutGerer && (
-        <Suspense fallback={null}>
-          <LettreMissionDossier dossierId={dossier.id} peutModifier={profil.role === "RESPONSABLE"} />
-        </Suspense>
       )}
 
       <section
@@ -199,18 +206,39 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </section>
 
+      <DemandesDossier
+        dossierId={dossier.id}
+        demandes={demandes}
+        echeanceParDefaut={echeanceParDefaut}
+        peutGerer={peutGerer}
+      />
+
+      {peutGerer && (
+        <Suspense fallback={null}>
+          <PiecesAttendues dossierId={dossier.id} />
+        </Suspense>
+      )}
+
       {peutGerer && <ExportSage dossierId={dossier.id} apercu={apercuExport} lots={lotsExport} />}
 
-      <GestionAcces
-        titre="Accès de l'entreprise"
-        role="PME"
-        dossierId={dossier.id}
-        nomCabinet={profil.cabinet}
-        nomDossier={dossier.raisonSociale}
-        membres={acces.membres}
-        invitations={acces.invitations}
-        peutInviter={peutGerer}
-      />
+      {peutGerer && (
+        <Suspense fallback={null}>
+          <LettreMissionDossier dossierId={dossier.id} peutModifier={profil.role === "RESPONSABLE"} />
+        </Suspense>
+      )}
+
+      <div id="acces-entreprise" className="scroll-mt-6">
+        <GestionAcces
+          titre="Accès de l'entreprise"
+          role="PME"
+          dossierId={dossier.id}
+          nomCabinet={profil.cabinet}
+          nomDossier={dossier.raisonSociale}
+          membres={acces.membres}
+          invitations={acces.invitations}
+          peutInviter={peutGerer}
+        />
+      </div>
     </CadreCabinet>
   );
 }
