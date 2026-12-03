@@ -16,11 +16,11 @@ const CONFIANCES: Record<Confiance, { texte: string; classe: string }> = {
 
 type Vue = "toutes" | "sures" | "verifier";
 
-// « 601 · 4452 / 401 » : comptes débités, puis comptes crédités
+// « 601 + 4452 → 401 » : comptes débités, puis comptes crédités
 function resume(p: PieceATraiter): string {
   const debit = p.lignes.filter((l) => l.debit > 0).map((l) => l.compte);
   const credit = p.lignes.filter((l) => l.credit > 0).map((l) => l.compte);
-  return `${debit.join(" · ")} / ${credit.join(" · ")}`;
+  return `${debit.join(" + ")} → ${credit.join(" + ")}`;
 }
 
 function sure(p: PieceATraiter): boolean {
@@ -30,12 +30,20 @@ function sure(p: PieceATraiter): boolean {
 export function TableauSerie({ pieces }: { pieces: PieceATraiter[] }) {
   const router = useRouter();
   const [vue, setVue] = useState<Vue>("toutes");
+  const [client, setClient] = useState<string>("");
   const [choisies, setChoisies] = useState<Set<string>>(() => new Set(pieces.filter(sure).map((p) => p.id)));
   const [bilan, setBilan] = useState<BilanSerie | null>(null);
   const [enCours, demarrer] = useTransition();
 
-  const visibles = pieces.filter((p) => (vue === "sures" ? sure(p) : vue === "verifier" ? !sure(p) : true));
-  const selection = pieces.filter((p) => choisies.has(p.id) && p.confiance !== "INCOMPLETE");
+  const clients = [...new Map(pieces.map((p) => [p.dossier.id, p.dossier.raisonSociale])).entries()].sort((a, b) =>
+    a[1].localeCompare(b[1], "fr"),
+  );
+  const visibles = pieces
+    .filter((p) => (vue === "sures" ? sure(p) : vue === "verifier" ? !sure(p) : true))
+    .filter((p) => (client ? p.dossier.id === client : true));
+  const premiereAVerifier = visibles.find((p) => !sure(p));
+  // On ne valide que ce qui est affiché : un filtre ne cache jamais une pièce cochée
+  const selection = visibles.filter((p) => choisies.has(p.id) && p.confiance !== "INCOMPLETE");
   const total = selection.reduce((s, p) => s + p.montantTtc, 0);
   const toutesVisiblesChoisies = visibles.filter((p) => p.confiance !== "INCOMPLETE").every((p) => choisies.has(p.id));
 
@@ -81,10 +89,11 @@ export function TableauSerie({ pieces }: { pieces: PieceATraiter[] }) {
     });
   }
 
+  const duClient = pieces.filter((p) => (client ? p.dossier.id === client : true));
   const vues: { cle: Vue; libelle: string; nombre: number }[] = [
-    { cle: "toutes", libelle: "Toutes", nombre: pieces.length },
-    { cle: "sures", libelle: "Écriture sûre", nombre: pieces.filter(sure).length },
-    { cle: "verifier", libelle: "À vérifier", nombre: pieces.filter((p) => !sure(p)).length },
+    { cle: "toutes", libelle: "Toutes", nombre: duClient.length },
+    { cle: "sures", libelle: "Écriture sûre", nombre: duClient.filter(sure).length },
+    { cle: "verifier", libelle: "À vérifier", nombre: duClient.filter((p) => !sure(p)).length },
   ];
 
   return (
@@ -118,16 +127,44 @@ export function TableauSerie({ pieces }: { pieces: PieceATraiter[] }) {
               </button>
             ))}
           </nav>
-          <button
-            type="button"
-            disabled={enCours || selection.length === 0}
-            onClick={valider}
-            className="inline-flex h-11 items-center rounded-xl bg-action px-[18px] text-[15px] font-bold text-white hover:bg-action-hover disabled:opacity-60"
-          >
-            {enCours
-              ? "Validation…"
-              : `Valider ${selection.length} pièce${selection.length > 1 ? "s" : ""} · ${formatMontant(total)} FCFA`}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <span className="sr-only">Client</span>
+              <select
+                value={client}
+                onChange={(e) => setClient(e.target.value)}
+                className="h-10 rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink"
+              >
+                <option value="">Tous les clients</option>
+                {clients.map(([id, nom]) => (
+                  <option key={id} value={id}>
+                    {nom}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selection.length > 0 ? (
+              <button
+                type="button"
+                disabled={enCours}
+                onClick={valider}
+                className="inline-flex h-11 items-center rounded-xl bg-action px-[18px] text-[15px] font-bold text-white hover:bg-action-hover disabled:opacity-60"
+              >
+                {enCours
+                  ? "Validation…"
+                  : `Valider ${selection.length} pièce${selection.length > 1 ? "s" : ""} · ${formatMontant(total)} FCFA`}
+              </button>
+            ) : premiereAVerifier ? (
+              <Link
+                href={`/pieces/${premiereAVerifier.id}`}
+                className="inline-flex h-11 items-center rounded-xl bg-action px-[18px] text-[15px] font-bold text-white hover:bg-action-hover"
+              >
+                Vérifier la première pièce
+              </Link>
+            ) : (
+              <span className="text-sm text-muted">Coche des pièces pour les valider ensemble.</span>
+            )}
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] border-collapse text-left text-[15px]">
@@ -142,7 +179,7 @@ export function TableauSerie({ pieces }: { pieces: PieceATraiter[] }) {
                     className="h-5 w-5"
                   />
                 </th>
-                <th scope="col" className="px-3 py-3 font-medium">Pièce</th>
+                <th scope="col" className="px-3 py-3 font-medium">Date</th>
                 <th scope="col" className="px-3 py-3 font-medium">Client</th>
                 <th scope="col" className="px-3 py-3 font-medium">Fournisseur</th>
                 <th scope="col" className="px-3 py-3 text-right font-medium">Montant TTC</th>
@@ -166,10 +203,10 @@ export function TableauSerie({ pieces }: { pieces: PieceATraiter[] }) {
                   </td>
                   <td className="px-3 py-3">
                     <span className="flex flex-col">
-                      <span className="font-medium">{p.numero ?? "Sans numéro"}</span>
-                      <span className="text-[13px] tabular-nums text-muted">
+                      <span className="font-medium tabular-nums">
                         {new Date(p.date).toLocaleDateString("fr-FR", { timeZone: "UTC" })}
                       </span>
+                      {p.numero && <span className="text-[13px] text-muted">{p.numero}</span>}
                     </span>
                   </td>
                   <td className="px-3 py-3">{p.dossier.raisonSociale}</td>
@@ -182,8 +219,14 @@ export function TableauSerie({ pieces }: { pieces: PieceATraiter[] }) {
                   <td className="px-3 py-3 text-right tabular-nums">{formatMontant(p.montantTtc)}</td>
                   <td className="px-3 py-3">
                     <span className="flex flex-col">
-                      <span className="tabular-nums">
-                        {p.journal} · {resume(p)}
+                      <span className="flex items-center gap-2 tabular-nums">
+                        <span
+                          title={`Journal ${p.journal}`}
+                          className="rounded-md bg-sunken px-1.5 py-0.5 text-[12px] font-bold text-muted"
+                        >
+                          {p.journal}
+                        </span>
+                        <span title="Comptes débités → comptes crédités">{resume(p)}</span>
                       </span>
                       {p.souvenir && (
                         <span className="text-[13px] text-muted">
@@ -199,8 +242,15 @@ export function TableauSerie({ pieces }: { pieces: PieceATraiter[] }) {
                     </span>
                   </td>
                   <td className="px-6 py-3 text-right">
-                    <Link href={`/pieces/${p.id}`} className="font-bold text-link underline underline-offset-[3px]">
-                      Ouvrir
+                    <Link
+                      href={`/pieces/${p.id}`}
+                      className={
+                        sure(p)
+                          ? "font-bold text-link underline underline-offset-[3px]"
+                          : "inline-flex h-9 items-center rounded-lg border border-line-strong px-3 text-sm font-bold hover:bg-survol"
+                      }
+                    >
+                      {sure(p) ? "Ouvrir" : "Vérifier"}
                     </Link>
                   </td>
                 </tr>
