@@ -1234,3 +1234,28 @@ export function lireReleve(dossierId: string, releveId: string): Promise<ReleveD
     `/dossiers/${encodeURIComponent(dossierId)}/banque/releves/${encodeURIComponent(releveId)}`,
   );
 }
+
+// Lettrage : lignes des comptes de tiers rapprochées (facture et paiement)
+export interface MouvementALettrer {
+  id: string;
+  date: string;
+  journal: string;
+  numero: number;
+  libelle: string;
+  debit: number;
+  credit: number;
+}
+
+export interface LettrageDossier {
+  raisonSociale: string;
+  compte: string;
+  intitule: string;
+  comptes: { compte: string; intitule: string; nonLettres: number; solde: number }[];
+  groupes: { tiers: string | null; solde: number; mouvements: MouvementALettrer[] }[];
+  lettres: { lettre: string; le: string | null; tiers: string | null; montant: number; lignes: number }[];
+}
+
+export function lireLettrage(dossierId: string, compte?: string): Promise<LettrageDossier> {
+  const filtre = compte ? `?compte=${encodeURIComponent(compte)}` : "";
+  return appelerApi<LettrageDossier>(`/dossiers/${encodeURIComponent(dossierId)}/lettrage${filtre}`);
+}

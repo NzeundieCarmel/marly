@@ -20,6 +20,7 @@ import { PaieModule } from './paie/paie.module';
 import { DiscussionModule } from './discussion/discussion.module';
 import { AvisModule } from './avis/avis.module';
 import { BanqueModule } from './banque/banque.module';
+import { LettrageModule } from './lettrage/lettrage.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { BanqueModule } from './banque/banque.module';
     DiscussionModule,
     AvisModule,
     BanqueModule,
+    LettrageModule,
   ],
   controllers: [AppController],
   providers: [AppService],

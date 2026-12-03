@@ -490,9 +490,13 @@ model MouvementComptable {
   tiers      String?
   debit      Int               @default(0)
   credit     Int               @default(0)
+  // Lettrage : même lettre sur la facture et son paiement
+  lettre     String?
+  lettreLe   DateTime?
 
   @@index([dossierId, compte, date])
   @@index([ecritureId])
+  @@index([dossierId, compte, lettre])
 }
 
 // Comptes ajoutes par l'entreprise a son plan comptable
