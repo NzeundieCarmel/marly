@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CadreAccueil } from "@/components/cadre-accueil";
+import { LiensLegaux } from "@/components/liens-legaux";
 import { FormulaireConnexion } from "./formulaire";
 
 export default function PageConnexion() {
@@ -34,6 +35,8 @@ export default function PageConnexion() {
           Créez l&apos;espace de votre entreprise
         </Link>
       </p>
+
+      <LiensLegaux />
     </CadreAccueil>
   );
 }

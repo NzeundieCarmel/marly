@@ -33,7 +33,12 @@ export async function sInscrireEntreprise(
     reponse = await fetch(`${API_URL}/inscription/entreprise`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...entetesRelais(ip) },
-      body: JSON.stringify({ ...valeurs, motDePasse, siteWeb: String(donnees.get("siteWeb") ?? "") }),
+      body: JSON.stringify({
+        ...valeurs,
+        motDePasse,
+        accepteConditions: donnees.get("accepteConditions") === "on",
+        siteWeb: String(donnees.get("siteWeb") ?? ""),
+      }),
       cache: "no-store",
     });
   } catch {

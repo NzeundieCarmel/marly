@@ -7,6 +7,8 @@ import {
   Matches,
   MaxLength,
   IsIn,
+  IsBoolean,
+  Equals,
 } from 'class-validator';
 
 function nettoyer({ value }: { value: unknown }): unknown {
@@ -47,6 +49,13 @@ export class InscriptionDto {
   })
   motDePasse!: string;
 
+  @IsBoolean()
+  @Equals(true, {
+    message:
+      'Acceptez les conditions d’utilisation et la politique de confidentialité',
+  })
+  accepteConditions!: boolean;
+
   // Champ piège, invisible à l'écran : un humain le laisse vide, un robot le remplit
   @IsOptional()
   @IsString()
@@ -86,6 +95,13 @@ export class InscriptionEntrepriseDto {
     message: 'Le mot de passe doit contenir au moins un chiffre',
   })
   motDePasse!: string;
+
+  @IsBoolean()
+  @Equals(true, {
+    message:
+      'Acceptez les conditions d’utilisation et la politique de confidentialité',
+  })
+  accepteConditions!: boolean;
 
   // Champ piège, invisible à l'écran
   @IsOptional()

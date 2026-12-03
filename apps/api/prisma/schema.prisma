@@ -99,6 +99,9 @@ model Utilisateur {
   codesReinitialisation CodeReinitialisation[]
   // Dernier e-mail de prévenance (messages, relances) : au plus un toutes les 30 minutes
   dernierAvisLe         DateTime?
+  // Conditions d'utilisation et politique de confidentialité acceptées à l'inscription
+  conditionsAccepteesLe DateTime?
+  versionConditions     String?
   creeLe                DateTime               @default(now())
 }
 

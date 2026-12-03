@@ -42,6 +42,7 @@ export async function sInscrire(
       body: JSON.stringify({
         ...valeurs,
         motDePasse,
+        accepteConditions: donnees.get("accepteConditions") === "on",
         siteWeb: String(donnees.get("siteWeb") ?? ""),
       }),
       cache: "no-store",

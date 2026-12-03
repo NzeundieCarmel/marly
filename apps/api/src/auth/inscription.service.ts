@@ -18,6 +18,8 @@ import {
 const UNE_HEURE_MS = 3_600_000;
 const CLE_GLOBALE = '*';
 const EMAIL_PRIS = 'Un compte existe déjà avec cette adresse e-mail';
+// Version des conditions acceptées à l'inscription : date de leur publication
+const VERSION_CONDITIONS = '2026-12-03';
 
 interface Session {
   id: string;
@@ -129,6 +131,8 @@ export class InscriptionService {
           email: dto.email,
           motDePasseHache,
           role: 'RESPONSABLE',
+          conditionsAccepteesLe: new Date(),
+          versionConditions: VERSION_CONDITIONS,
           cabinet: { create: { nom: dto.nomCabinet } },
         },
         select: { id: true, cabinetId: true },
@@ -176,6 +180,8 @@ export class InscriptionService {
             email: dto.email,
             motDePasseHache,
             role: 'PME',
+            conditionsAccepteesLe: new Date(),
+            versionConditions: VERSION_CONDITIONS,
             cabinetId: espace.id,
             dossierId: dossier.id,
           },

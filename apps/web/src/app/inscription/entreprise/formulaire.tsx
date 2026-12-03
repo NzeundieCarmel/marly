@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { sInscrireEntreprise, type EtatInscriptionEntreprise } from "./actions";
 
@@ -66,6 +67,21 @@ export function FormulaireEntreprise() {
         <label htmlFor="confirmation" className="text-sm font-medium text-muted">Confirmez le mot de passe</label>
         <input id="confirmation" name="confirmation" type="password" required autoComplete="new-password" minLength={10} maxLength={72} className={CHAMP} />
       </div>
+
+      <label className="flex items-start gap-3 text-sm leading-[20px]">
+        <input type="checkbox" name="accepteConditions" required className="mt-0.5 h-5 w-5 shrink-0" />
+        <span>
+          J&apos;accepte les{" "}
+          <Link href="/conditions" target="_blank" className="font-bold text-link underline">
+            conditions d&apos;utilisation
+          </Link>{" "}
+          et la{" "}
+          <Link href="/confidentialite" target="_blank" className="font-bold text-link underline">
+            politique de confidentialité
+          </Link>{" "}
+          de Marly.
+        </span>
+      </label>
 
       {/* Champ piège : invisible et ignoré par les humains */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
