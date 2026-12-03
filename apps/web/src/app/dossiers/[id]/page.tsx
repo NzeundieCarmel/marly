@@ -70,6 +70,7 @@ async function ContenuDossier({ params }: { params: Promise<{ id: string }> }) {
   const outils = [
     { href: `/dossiers/${dossier.id}/messages`, libelle: "Messages" },
     { href: `/dossiers/${dossier.id}/conseil`, libelle: "Bilan du mois" },
+    { href: `/dossiers/${dossier.id}/banque`, libelle: "Banque" },
     { href: `/dossiers/${dossier.id}/paie`, libelle: "Paie" },
     { href: `/dossiers/${dossier.id}/revision`, libelle: "Révision" },
     { href: `/dossiers/${dossier.id}/etats`, libelle: "États financiers et DSF" },

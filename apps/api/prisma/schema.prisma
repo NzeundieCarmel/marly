@@ -143,6 +143,7 @@ model Dossier {
   salaries          Salarie[]
   bulletinsPaie     BulletinPaie[]
   messages          Message[]
+  relevesBancaires  ReleveBancaire[]
   tauxPrestationsFamiliales Decimal         @default(7) @db.Decimal(4, 2)
   tauxAccidentsTravail      Decimal         @default(1.75) @db.Decimal(4, 2)
   creeLe            DateTime              @default(now())
@@ -453,6 +454,7 @@ enum OrigineEcriture {
   ACHAT
   REGLEMENT
   PAIE
+  BANQUE
 }
 
 // Grand livre : chaque ecriture equilibree de l'entreprise, quelle que soit son origine
@@ -998,4 +1000,47 @@ model Message {
 
   @@index([dossierId, creeLe])
   @@index([dossierId, deCabinet, luLe])
+}
+
+enum StatutLigneReleve {
+  A_RAPPROCHER
+  RAPPROCHEE
+  PASSEE
+  IGNOREE
+}
+
+// Relevé de banque ou de mobile money importé par le cabinet
+model ReleveBancaire {
+  id         String        @id @default(cuid())
+  dossier    Dossier       @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId  String
+  compte     String
+  banque     String?
+  nomFichier String?
+  du         DateTime
+  au         DateTime
+  soldeFinal Int?
+  creeParId  String
+  creeLe     DateTime      @default(now())
+  lignes     LigneReleve[]
+
+  @@index([dossierId, creeLe])
+}
+
+// Une opération du relevé ; montant positif = entrée d'argent
+model LigneReleve {
+  id          String            @id @default(cuid())
+  releve      ReleveBancaire    @relation(fields: [releveId], references: [id], onDelete: Cascade)
+  releveId    String
+  dossierId   String
+  date        DateTime
+  libelle     String
+  montant     Int
+  empreinte   String
+  statut      StatutLigneReleve @default(A_RAPPROCHER)
+  mouvementId String?           @unique
+  traiteLe    DateTime?
+
+  @@unique([dossierId, empreinte])
+  @@index([releveId, date])
 }

@@ -1174,3 +1174,63 @@ export function lireMaDiscussion(): Promise<{ cabinet: string | null; messages: 
 export function lireMesNonLus(): Promise<{ nonLus: number; avecCabinet: boolean }> {
   return appelerApi<{ nonLus: number; avecCabinet: boolean }>("/ma-discussion/non-lus");
 }
+
+// Banque : relevés importés et rapprochement avec le grand livre
+export type StatutLigneReleve = "A_RAPPROCHER" | "RAPPROCHEE" | "PASSEE" | "IGNOREE";
+
+export interface ResumeReleve {
+  id: string;
+  compte: string;
+  banque: string | null;
+  nomFichier: string | null;
+  du: string;
+  au: string;
+  creeLe: string;
+  lignes: number;
+  aTraiter: number;
+}
+
+export interface BanqueDossier {
+  raisonSociale: string;
+  releves: ResumeReleve[];
+}
+
+export interface LigneReleveDetail {
+  id: string;
+  date: string;
+  libelle: string;
+  montant: number;
+  statut: StatutLigneReleve;
+  ecriture: { journal: string; numero: number; date: string } | null;
+}
+
+export interface ReleveDetail {
+  id: string;
+  raisonSociale: string;
+  compte: string;
+  intituleCompte: string;
+  banque: string | null;
+  nomFichier: string | null;
+  du: string;
+  au: string;
+  etat: {
+    soldeReleve: number | null;
+    soldeCompta: number;
+    soldeComptaCorrige: number;
+    soldeReleveCorrige: number | null;
+    totalNonComptabilise: number;
+    totalSansReleve: number;
+  };
+  lignes: LigneReleveDetail[];
+  sansReleve: { id: string; date: string; libelle: string; montant: number; journal: string; numero: number }[];
+}
+
+export function lireBanque(dossierId: string): Promise<BanqueDossier> {
+  return appelerApi<BanqueDossier>(`/dossiers/${encodeURIComponent(dossierId)}/banque`);
+}
+
+export function lireReleve(dossierId: string, releveId: string): Promise<ReleveDetail> {
+  return appelerApi<ReleveDetail>(
+    `/dossiers/${encodeURIComponent(dossierId)}/banque/releves/${encodeURIComponent(releveId)}`,
+  );
+}
