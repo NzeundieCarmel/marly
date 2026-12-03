@@ -6,5 +6,5 @@ dist/
 !.env.example
 uploads/
 *.log
-# Fichiers de contexte envoyés à l'assistant
+# Fichiers de contexte envoyes a l'assistant
 contexte-*.txt
