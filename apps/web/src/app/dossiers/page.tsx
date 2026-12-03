@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import {
+  lireNonLusCabinet,
   lireProfil,
   lireTableauDeBord,
   listerRattachementsRecus,
@@ -10,9 +11,9 @@ import {
   type LigneTableau,
 } from "@/lib/api";
 import { formatJourMois, joursAvant, prochaineEcheance } from "@/lib/echeances";
-import { formatDateHeure, formatDateLongue, formatMontant, ilYa, initiales, prenom } from "@/lib/format";
+import { formatDateHeure, formatDateLongue, ilYa, initiales, prenom } from "@/lib/format";
 import { CoquilleCabinet } from "@/components/coquille-cabinet";
-import { IconeExport, IconePlus } from "@/components/icones";
+import { IconePlus } from "@/components/icones";
 import { Pastille, type Ton } from "@/components/pastille";
 
 type Filtre = "relancer" | "valider" | "exporter" | "miens" | "silencieux" | null;
@@ -67,11 +68,12 @@ function Accueil() {
 }
 
 async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre?: string }> }) {
-   const [{ filtre: brut }, profil, tableau, demandesEntreprises] = await Promise.all([
+  const [{ filtre: brut }, profil, tableau, demandesEntreprises, messages] = await Promise.all([
     searchParams,
     lireProfil(),
     lireTableauDeBord(),
     listerRattachementsRecus(),
+    lireNonLusCabinet(),
   ]);
   const nbDemandes = demandesEntreprises.length;
   const filtre: Filtre =
@@ -118,13 +120,67 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
     ? `/pieces/${tableau.premiereAValiderId}`
     : "/dossiers?filtre=valider#dossiers";
 
+  // Une seule liste d'actions, de la plus urgente à la moins urgente
+  const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un);
+  const aFaire = [
+    {
+      cle: "valider",
+      nombre: stats.aValider,
+      texte: pluriel(stats.aValider, "pièce reçue à valider", "pièces reçues à valider"),
+      action: "Valider",
+      href: lienAValider,
+      point: "bg-info-ink",
+    },
+    {
+      cle: "relancer",
+      nombre: aRelancerListe.length,
+      texte: `${pluriel(aRelancerListe.length, "dossier attend", "dossiers attendent")} encore ${stats.demandees} pièce${stats.demandees > 1 ? "s" : ""}`,
+      action: "Relancer",
+      href: "/dossiers?filtre=relancer#dossiers",
+      point: "bg-warning-ink",
+    },
+    {
+      cle: "silencieux",
+      nombre: silencieuxListe.length,
+      texte: pluriel(silencieuxListe.length, `client n'a rien envoyé depuis ${SILENCE_JOURS} jours`, `clients n'ont rien envoyé depuis ${SILENCE_JOURS} jours`),
+      action: "Voir",
+      href: "/dossiers?filtre=silencieux#dossiers",
+      point: "bg-danger-ink",
+    },
+    {
+      cle: "messages",
+      nombre: messages.nonLus,
+      texte: pluriel(messages.nonLus, "message non lu", "messages non lus"),
+      action: "Lire",
+      href: "/messages",
+      point: "bg-info-ink",
+    },
+    {
+      cle: "demandes",
+      nombre: nbDemandes,
+      texte: pluriel(nbDemandes, "entreprise demande à rejoindre le cabinet", "entreprises demandent à rejoindre le cabinet"),
+      action: "Répondre",
+      href: "/dossiers/demandes",
+      point: "bg-success-ink",
+    },
+    {
+      cle: "exporter",
+      nombre: tableau.export.pieces,
+      texte: pluriel(tableau.export.pieces, "pièce validée prête pour Sage", "pièces validées prêtes pour Sage"),
+      action: "Exporter",
+      href: "/exports",
+      point: "bg-neutral-ink",
+    },
+  ].filter((t) => t.nombre > 0);
+
   return (
     <CoquilleCabinet
       profil={profil}
       aValider={stats.aValider}
       lienAValider={lienAValider}
       demandes={nbDemandes}
-      actif={filtre === "exporter" ? "exports" : "tableau"}
+      messages={messages.nonLus}
+      actif="tableau"
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
@@ -139,73 +195,66 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
           </Link>
       </header>
 
-      {nbDemandes > 0 && (
-        <Link
-          href="/dossiers/demandes"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-info-bg px-6 py-4 text-info-ink hover:opacity-90"
-        >
-          <span>
-            <strong>
-              {nbDemandes} entreprise{nbDemandes > 1 ? "s demandent" : " demande"}
-            </strong>{" "}
-            à rejoindre votre cabinet.
-          </span>
-          <span className="font-bold underline">Voir les demandes</span>
-        </Link>
-      )}
-
-      {silencieuxListe.length > 0 && dossiers.length > 0 && (
-        <Link
-          href="/dossiers?filtre=silencieux#dossiers"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning-line bg-warning-bg px-6 py-4 text-warning-ink hover:opacity-90"
-        >
-          <span>
-            <strong>
-              {silencieuxListe.length} client{silencieuxListe.length > 1 ? "s n'ont" : " n'a"} rien envoyé depuis {SILENCE_JOURS} jours.
-            </strong>{" "}
-            Un message maintenant évite une course à l&apos;échéance.
-          </span>
-          <span className="font-bold underline">Voir les clients silencieux</span>
-        </Link>
-      )}
-
       {dossiers.length === 0 ? (
         <Accueil />
       ) : (
         <>
           <section
-            aria-label="Échéance"
-            className={`flex flex-wrap items-center gap-6 rounded-2xl px-6 py-5 ${
-              urgent ? "bg-danger-bg text-danger-ink" : "bg-warning-bg text-warning-ink"
-            }`}
+            aria-labelledby="titre-a-faire"
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-line bg-surface p-6 lg:grid-cols-[260px_1fr]"
           >
-            <strong className="text-[44px] font-bold leading-[44px] tracking-tight tabular-nums">
-              J-{jours}
-            </strong>
-            <div className="flex min-w-[260px] flex-[1_1_320px] flex-col gap-2.5">
-              <span className="text-base">
-                <strong>Échéance des déclarations : {formatJourMois(echeance)}.</strong>{" "}
-                {aRelancerListe.length > 0
-                  ? `${aRelancerListe.length} dossier${aRelancerListe.length > 1 ? "s attendent" : " attend"} encore ${stats.demandees} pièce${stats.demandees > 1 ? "s" : ""}.`
-                  : "Tous les dossiers sont complets."}
+            <div className="flex flex-col gap-3">
+              <span className="text-sm text-muted">Prochaine échéance</span>
+              <strong
+                className={`text-[52px] font-bold leading-[52px] tracking-tight tabular-nums ${
+                  urgent ? "text-danger-ink" : "text-warning-ink"
+                }`}
+              >
+                J-{jours}
+              </strong>
+              <span className="text-[15px]">
+                Déclarations du <strong>{formatJourMois(echeance)}</strong>
               </span>
-              <div className="flex items-center gap-3">
-                <span className="flex h-2 flex-grow overflow-hidden rounded-full bg-warning-line">
-                  <span className="rounded-full bg-current" style={{ width: `${avancement}%` }} />
+              <div className="flex flex-col gap-1.5">
+                <span className="flex h-2 overflow-hidden rounded-full bg-sunken">
+                  <span
+                    className={`rounded-full ${avancement === 100 ? "bg-success-ink" : "bg-warning-ink"}`}
+                    style={{ width: `${avancement}%` }}
+                  />
                 </span>
-                <span className="whitespace-nowrap text-sm font-medium tabular-nums">
+                <span className="text-[13px] text-muted tabular-nums">
                   {totalRecues} / {totalAttendues} pièces reçues
                 </span>
               </div>
             </div>
-            {aRelancerListe.length > 0 && (
-              <Link
-                href="/dossiers?filtre=relancer#dossiers"
-                className="inline-flex h-11 items-center rounded-xl border border-current px-[18px] text-[15px] font-bold"
-              >
-                Voir les {aRelancerListe.length} dossier{aRelancerListe.length > 1 ? "s" : ""} à relancer
-              </Link>
-            )}
+
+            <div className="flex flex-col">
+              <h2 id="titre-a-faire" className="mb-1 text-lg font-bold">
+                À faire avant le {formatJourMois(echeance)}
+              </h2>
+              {aFaire.length === 0 ? (
+                <p className="py-3 text-success-ink">Rien d&apos;urgent : tous les dossiers sont à jour.</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {aFaire.map((t) => (
+                    <li key={t.cle} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-t-0">
+                      <span className="flex items-center gap-3">
+                        <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${t.point}`} />
+                        <span>
+                          <strong className="tabular-nums">{t.nombre}</strong> {t.texte}
+                        </span>
+                      </span>
+                      <Link
+                        href={t.href}
+                        className="inline-flex h-9 items-center rounded-lg border border-line-strong px-3 text-sm font-bold hover:bg-survol"
+                      >
+                        {t.action}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -244,7 +293,7 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
               <h2 id="titre-dossiers" className="text-lg font-bold">
-                Dossiers clients
+                Dossiers à suivre
               </h2>
               <nav aria-label="Filtrer les dossiers" className="flex flex-wrap gap-2">
                 {filtres.map((f) => (
@@ -355,82 +404,29 @@ async function ContenuTableau({ searchParams }: { searchParams: Promise<{ filtre
             </div>
           </section>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section aria-labelledby="titre-activite" className="flex flex-col rounded-2xl border border-line bg-surface px-6 py-5">
-              <h2 id="titre-activite" className="mb-2 text-lg font-bold">
-                Activité récente
-              </h2>
-              {tableau.activite.length === 0 && (
-                <p className="py-2 text-muted">Rien de nouveau pour l&apos;instant.</p>
-              )}
-              {tableau.activite.map((a, i) => (
-                <div
-                  key={`${a.type}-${a.le}-${i}`}
-                  className={`flex gap-3 py-2.5 ${i > 0 ? "border-t border-line" : ""}`}
-                >
-                  <span className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${POINT_ACTIVITE[a.type]}`} />
-                  <span className="flex flex-col gap-0.5">
-                    <span>{a.titre}</span>
-                    <span className="text-[13px] text-muted">
-                      {a.dossier ? `${a.dossier} · ` : ""}
-                      {ilYa(a.le, maintenant)}
-                    </span>
+          <section aria-labelledby="titre-activite" className="flex flex-col rounded-2xl border border-line bg-surface px-6 py-5">
+            <h2 id="titre-activite" className="mb-2 text-lg font-bold">
+              Activité récente
+            </h2>
+            {tableau.activite.length === 0 && (
+              <p className="py-2 text-muted">Rien de nouveau pour l&apos;instant.</p>
+            )}
+            {tableau.activite.map((a, i) => (
+              <div
+                key={`${a.type}-${a.le}-${i}`}
+                className={`flex gap-3 py-2.5 ${i > 0 ? "border-t border-line" : ""}`}
+              >
+                <span className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${POINT_ACTIVITE[a.type]}`} />
+                <span className="flex flex-col gap-0.5">
+                  <span>{a.titre}</span>
+                  <span className="text-[13px] text-muted">
+                    {a.dossier ? `${a.dossier} · ` : ""}
+                    {ilYa(a.le, maintenant)}
                   </span>
-                </div>
-              ))}
-            </section>
-
-            <section aria-labelledby="titre-export" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface px-6 py-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 id="titre-export" className="text-lg font-bold">
-                  Export vers Sage
-                </h2>
-                <span className="text-[13px] text-muted">CSV · séparateur « ; »</span>
+                </span>
               </div>
-              {tableau.export.pieces === 0 ? (
-                <p className="rounded-xl bg-sunken p-4 text-muted">Aucune nouvelle pièce validée à exporter.</p>
-              ) : (
-                <>
-                  <div className="flex flex-col gap-1.5 rounded-xl bg-sunken p-4">
-                    <strong className="text-base">
-                      {tableau.export.pieces} pièce{tableau.export.pieces > 1 ? "s" : ""} validée
-                      {tableau.export.pieces > 1 ? "s" : ""} prête{tableau.export.pieces > 1 ? "s" : ""} à exporter
-                    </strong>
-                    <span
-                      className={`text-sm tabular-nums ${
-                        tableau.export.debit === tableau.export.credit ? "text-success-ink" : "text-danger-ink"
-                      }`}
-                    >
-                      Débit {formatMontant(tableau.export.debit)}{" "}
-                      {tableau.export.debit === tableau.export.credit ? "=" : "≠"} Crédit{" "}
-                      {formatMontant(tableau.export.credit)} FCFA
-                    </span>
-                  </div>
-                  <ul className="flex flex-col">
-                    {dossiers
-                      .filter((d) => d.pretesExport > 0)
-                      .map((d) => (
-                        <li key={d.id} className="flex items-center justify-between gap-3 border-t border-line py-2.5 first:border-t-0">
-                          <span>
-                            {d.raisonSociale}{" "}
-                            <span className="text-muted">
-                              · {d.pretesExport} pièce{d.pretesExport > 1 ? "s" : ""}
-                            </span>
-                          </span>
-                          <Link
-                            href={`/dossiers/${d.id}#titre-export`}
-                            className="inline-flex h-10 items-center gap-2 rounded-lg bg-action px-3.5 text-sm font-bold text-white hover:bg-action-hover"
-                          >
-                            <IconeExport width={16} height={16} />
-                            Exporter
-                          </Link>
-                        </li>
-                      ))}
-                  </ul>
-                </>
-              )}
-            </section>
-          </div>
+            ))}
+          </section>
         </>
       )}
     </CoquilleCabinet>
