@@ -1259,3 +1259,57 @@ export function lireLettrage(dossierId: string, compte?: string): Promise<Lettra
   const filtre = compte ? `?compte=${encodeURIComponent(compte)}` : "";
   return appelerApi<LettrageDossier>(`/dossiers/${encodeURIComponent(dossierId)}/lettrage${filtre}`);
 }
+
+// Temps passé par le cabinet et rentabilité de chaque client
+export type TacheTemps = "SAISIE" | "REVISION" | "PAIE" | "FISCAL" | "CONSEIL" | "AUTRE";
+
+export interface TempsDossier {
+  raisonSociale: string;
+  mois: string;
+  aujourdhui: string;
+  totalMois: number;
+  totalAnnee: number;
+  saisies: {
+    id: string;
+    date: string;
+    minutes: number;
+    tache: TacheTemps;
+    note: string | null;
+    auteurNom: string;
+    modifiable: boolean;
+  }[];
+}
+
+export interface LigneRentabilite {
+  dossierId: string;
+  raisonSociale: string;
+  responsable: string | null;
+  minutes: number;
+  honorairesHt: number;
+  encaisse: number;
+  cout: number;
+  marge: number;
+  tauxHoraire: number | null;
+  prevuAnnuelHt: number | null;
+}
+
+export interface Rentabilite {
+  annee: number;
+  anneeCourante: number;
+  coutHoraire: number;
+  peutModifierCout: boolean;
+  total: { minutes: number; honorairesHt: number; encaisse: number; cout: number; marge: number; tauxHoraire: number | null };
+  lignes: LigneRentabilite[];
+  collaborateurs: { nom: string; minutes: number }[];
+  sansTemps: number;
+}
+
+export function lireTemps(dossierId: string, mois?: string): Promise<TempsDossier> {
+  const filtre = mois ? `?mois=${encodeURIComponent(mois)}` : "";
+  return appelerApi<TempsDossier>(`/dossiers/${encodeURIComponent(dossierId)}/temps${filtre}`);
+}
+
+export function lireRentabilite(annee?: string): Promise<Rentabilite> {
+  const filtre = annee ? `?annee=${encodeURIComponent(annee)}` : "";
+  return appelerApi<Rentabilite>(`/rentabilite${filtre}`);
+}

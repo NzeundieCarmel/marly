@@ -21,6 +21,7 @@ import { DiscussionModule } from './discussion/discussion.module';
 import { AvisModule } from './avis/avis.module';
 import { BanqueModule } from './banque/banque.module';
 import { LettrageModule } from './lettrage/lettrage.module';
+import { TempsModule } from './temps/temps.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { LettrageModule } from './lettrage/lettrage.module';
     AvisModule,
     BanqueModule,
     LettrageModule,
+    TempsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

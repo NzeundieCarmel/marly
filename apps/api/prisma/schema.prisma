@@ -70,6 +70,8 @@ model Cabinet {
   rccm          String?
   banque        String?
   compte        String?
+  // Coût d'une heure de travail du cabinet, pour la rentabilité par client
+  coutHoraire   Int                   @default(5000)
   rattachements DemandeRattachement[]
   creeLe        DateTime              @default(now())
   utilisateurs  Utilisateur[]
@@ -144,6 +146,7 @@ model Dossier {
   bulletinsPaie     BulletinPaie[]
   messages          Message[]
   relevesBancaires  ReleveBancaire[]
+  tempsPasses       TempsPasse[]
   tauxPrestationsFamiliales Decimal         @default(7) @db.Decimal(4, 2)
   tauxAccidentsTravail      Decimal         @default(1.75) @db.Decimal(4, 2)
   creeLe            DateTime              @default(now())
@@ -1047,4 +1050,22 @@ model LigneReleve {
 
   @@unique([dossierId, empreinte])
   @@index([releveId, date])
+}
+
+// Temps passé par un membre du cabinet sur un dossier
+model TempsPasse {
+  id        String   @id @default(cuid())
+  cabinetId String
+  dossier   Dossier  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  dossierId String
+  auteurId  String
+  auteurNom String
+  date      DateTime
+  minutes   Int
+  tache     String
+  note      String?
+  creeLe    DateTime @default(now())
+
+  @@index([cabinetId, date])
+  @@index([dossierId, date])
 }

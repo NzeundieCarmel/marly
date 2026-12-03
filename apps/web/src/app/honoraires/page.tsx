@@ -51,6 +51,12 @@ async function ContenuHonoraires({ recherche }: { recherche: Recherche }) {
             Les montants viennent des lettres de mission, sur la fiche de chaque client.
           </p>
         </div>
+        <Link
+          href="/honoraires/rentabilite"
+          className="inline-flex h-10 items-center rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-survol"
+        >
+          Rentabilité par client
+        </Link>
       </header>
 
       {creees !== undefined && (
