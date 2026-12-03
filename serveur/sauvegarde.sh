@@ -28,5 +28,7 @@ TAILLE=$(du -h "$DOSSIER/$NOM" | cut -f1)
 
 # On garde les 14 plus récentes
 ls -1t "$DOSSIER"/marly-*.sql.gz | tail -n +$((GARDER + 1)) | xargs -r rm -f
+# Les sauvegardes manuelles d'avant mise à jour (avant-*.sql) : 14 jours aussi
+find "$HOME/sauvegardes" -maxdepth 1 -name 'avant-*.sql' -mtime +"$GARDER" -delete
 
 echo "$(date -Is) OK : $NOM ($TAILLE)"
