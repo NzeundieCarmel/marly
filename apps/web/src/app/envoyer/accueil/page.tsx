@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { lirePilotage, lireProfil, type ModeCaisse } from "@/lib/api";
+import { lirePilotage, lireProfil, listerDemandes, type ModeCaisse } from "@/lib/api";
+import { formatJourMois, joursAvant } from "@/lib/echeances";
 import { formatMontant } from "@/lib/format";
 import { CadreTelephone } from "@/components/cadre-telephone";
 import { IconeAppareil, IconeCaisse, IconeStock } from "@/components/icones";
@@ -86,7 +87,9 @@ function Chiffre({ libelle, valeur, note, ton }: { libelle: string; valeur: numb
   return (
     <section className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface p-4">
       <span className="text-[13px] text-muted">{libelle}</span>
-      <strong className="text-[20px] leading-7 text-heading tabular-nums">{formatMontant(valeur)}</strong>
+      <strong className="text-[20px] leading-7 text-heading tabular-nums">
+        {formatMontant(valeur)} <span className="text-[13px] font-medium text-muted">FCFA</span>
+      </strong>
       {note && (
         <span className={`text-[12px] leading-4 ${ton === "danger" ? "text-danger-ink" : ton === "success" ? "text-success-ink" : "text-muted"}`}>
           {note}
@@ -115,9 +118,20 @@ async function ContenuAccueil() {
   if (!profil.dossier) {
     redirect("/dossiers");
   }
-  const p = await lirePilotage(profil.dossier.id);
+  const [p, demandes] = await Promise.all([
+    lirePilotage(profil.dossier.id),
+    profil.autonome ? Promise.resolve([] as Awaited<ReturnType<typeof listerDemandes>>) : listerDemandes(profil.dossier.id),
+  ]);
   await connection();
-  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Douala" });
+  const maintenant = new Date();
+  // Ce que le cabinet attend : la première chose à voir en ouvrant Marly
+  const ouvertes = demandes.filter((d) => d.statut === "OUVERTE");
+  const plusProche = ouvertes.reduce<(typeof ouvertes)[number] | null>(
+    (a, b) => (a === null || new Date(b.echeance) < new Date(a.echeance) ? b : a),
+    null,
+  );
+  const joursRestants = plusProche ? joursAvant(new Date(plusProche.echeance), maintenant) : null;
+  const date = maintenant.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Douala" });
   const prenom = profil.nom.split(" ")[0];
   const ventesJour = p.ventesJour.caisse + p.ventesJour.factures;
   const resultat = (p as typeof p & AvecResultat).resultat;
@@ -128,6 +142,30 @@ async function ContenuAccueil() {
         <span className="text-sm capitalize text-muted">{date}</span>
         <h1 className="text-[26px] font-bold leading-8 text-heading">Bonjour {prenom}</h1>
       </div>
+
+      {plusProche && (
+        <section
+          aria-labelledby="titre-attendues"
+          className="flex flex-col gap-3 rounded-2xl border border-warning-line bg-warning-bg p-4 text-warning-ink sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-col gap-0.5">
+            <h2 id="titre-attendues" className="text-base font-bold">
+              Votre cabinet attend {ouvertes.length} pièce{ouvertes.length > 1 ? "s" : ""}
+            </h2>
+            <p className="text-sm">
+              À envoyer avant le {formatJourMois(plusProche.echeance)}
+              {joursRestants !== null &&
+                (joursRestants <= 0 ? " · aujourd'hui" : ` · dans ${joursRestants} jour${joursRestants > 1 ? "s" : ""}`)}
+            </p>
+          </div>
+          <Link
+            href="/envoyer"
+            className="flex h-11 shrink-0 items-center justify-center rounded-xl bg-action px-5 text-[15px] font-bold text-white hover:bg-action-hover"
+          >
+            Envoyer les pièces
+          </Link>
+        </section>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Chiffre
@@ -192,7 +230,10 @@ async function ContenuAccueil() {
         </section>
       )}
 
-      {resultat && <BlocResultat mois={resultat.mois} annee={resultat.annee} />}
+      {/* Le tableau n'apparaît qu'une fois des ventes enregistrées : tout à zéro, il n'apprend rien */}
+      {resultat && (resultat.annee.ventesHt > 0 || resultat.annee.coutVentes > 0) && (
+        <BlocResultat mois={resultat.mois} annee={resultat.annee} />
+      )}
 
       {p.stock.alertes.length > 0 && (
         <section aria-labelledby="titre-alertes" className="overflow-hidden rounded-2xl border border-line bg-surface">
