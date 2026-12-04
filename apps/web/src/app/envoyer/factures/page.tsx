@@ -91,14 +91,25 @@ async function ContenuFactures({ recherche }: { recherche: Recherche }) {
         </section>
       )}
 
-      <Link href="/envoyer/factures/nouvelle" className="flex h-[52px] items-center justify-center rounded-xl bg-action text-base font-bold text-white hover:bg-action-hover">
-        Nouvelle facture
-      </Link>
-      <Link href="/envoyer/factures/devis" className="flex h-12 items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol">
-        Mes devis
-      </Link>
+      <div className="grid grid-cols-2 gap-2">
+        <Link href="/envoyer/factures/nouvelle" className="flex h-[52px] items-center justify-center rounded-xl bg-action text-base font-bold text-white hover:bg-action-hover">
+          Nouvelle facture
+        </Link>
+        <Link href="/envoyer/factures/devis" className="flex h-[52px] items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol">
+          Mes devis
+        </Link>
+      </div>
 
-      {factures.length > 0 && (
+      {factures.length === 0 ? (
+        <p className="rounded-2xl border border-line bg-surface p-4 text-sm leading-5 text-muted">
+          Aucune facture pour l&apos;instant. Touchez « Nouvelle facture » : Marly la numérote, calcule la TVA et prépare le
+          document à envoyer à votre client.
+        </p>
+      ) : (
+        <section aria-labelledby="titre-factures" className="flex flex-col gap-2">
+        <h2 id="titre-factures" className="text-base font-bold text-heading">
+          Vos factures ({factures.length})
+        </h2>
         <ul aria-label="Vos factures" className="overflow-hidden rounded-2xl border border-line bg-surface">
           {factures.map((f, i) => {
             const s = statut(f, etats.get(f.id));
@@ -120,21 +131,8 @@ async function ContenuFactures({ recherche }: { recherche: Recherche }) {
             );
           })}
         </ul>
+        </section>
       )}
-
-      <section aria-labelledby="titre-fiche" className={CARTE}>
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="titre-fiche" className="text-base font-bold text-heading">Votre fiche</h2>
-          <Link href="/envoyer/factures/fiche" className="py-2 text-sm font-bold text-link underline">Modifier</Link>
-        </div>
-        <dl className="flex flex-col gap-2">
-          <Ligne terme="Entreprise" valeur={[emetteur.raisonSociale, emetteur.fiche.formeJuridique].filter(Boolean).join(" · ")} />
-          <Ligne terme="NIU" valeur={emetteur.niu} />
-          <Ligne terme="Régime" valeur={emetteur.regime === "REEL" ? "Régime du réel" : "IGS"} />
-          <Ligne terme="Adresse" valeur={emetteur.fiche.adresse} />
-          <Ligne terme="Téléphone" valeur={emetteur.fiche.telephone} />
-        </dl>
-      </section>
 
       <section aria-labelledby="titre-clients" className={CARTE}>
         <div className="flex items-baseline justify-between gap-3">
@@ -152,6 +150,23 @@ async function ContenuFactures({ recherche }: { recherche: Recherche }) {
           </Link>
         </div>
       </section>
+
+      {emetteur.manquants.length === 0 && (
+      <section aria-labelledby="titre-fiche" className={CARTE}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="titre-fiche" className="text-base font-bold text-heading">Votre fiche</h2>
+          <Link href="/envoyer/factures/fiche" className="py-2 text-sm font-bold text-link underline">Modifier</Link>
+        </div>
+        <dl className="flex flex-col gap-2">
+          <Ligne terme="Entreprise" valeur={[emetteur.raisonSociale, emetteur.fiche.formeJuridique].filter(Boolean).join(" · ")} />
+          <Ligne terme="NIU" valeur={emetteur.niu} />
+          <Ligne terme="Régime" valeur={emetteur.regime === "REEL" ? "Régime du réel" : "IGS"} />
+          <Ligne terme="Adresse" valeur={emetteur.fiche.adresse} />
+          <Ligne terme="Téléphone" valeur={emetteur.fiche.telephone} />
+        </dl>
+      </section>
+      )}
+
     </CadreTelephone>
   );
 }

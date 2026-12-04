@@ -142,21 +142,29 @@ async function ContenuCompta({ recherche }: { recherche: Recherche }) {
         <Link href="/envoyer/compta/journal" className={`${BOUTON_SECONDAIRE} col-span-2`}>Voir les journaux</Link>
       </div>
 
-      <section aria-labelledby="titre-balance" className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
-        <div className="flex items-baseline justify-between gap-3 px-4 pt-4">
-          <h2 id="titre-balance" className="text-base font-bold text-heading">Balance des comptes</h2>
-          {balance.lignes.length > 0 && (
-            <span className={`text-[13px] ${balance.equilibree ? "text-success-ink" : "text-danger-ink"}`}>
-              {balance.equilibree ? "Équilibrée" : "Déséquilibrée"}
+      {/* Le détail des comptes est replié : utile pour le comptable, rarement pour le gérant */}
+      <details className="group overflow-hidden rounded-2xl border border-line bg-surface">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between gap-3 px-4 py-3">
+          <span className="flex flex-col">
+            <span id="titre-balance" className="text-base font-bold text-heading">
+              Détail des comptes{balance.lignes.length > 0 ? ` (${balance.lignes.length})` : ""}
             </span>
-          )}
-        </div>
+            {balance.lignes.length > 0 && (
+              <span className={`text-[13px] ${balance.equilibree ? "text-success-ink" : "text-danger-ink"}`}>
+                Balance {balance.equilibree ? "équilibrée" : "déséquilibrée"}
+              </span>
+            )}
+          </span>
+          <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">
+            ›
+          </span>
+        </summary>
         {balance.lignes.length === 0 ? (
-          <p className="px-4 pb-4 pt-2 text-sm text-muted">
+          <p className="border-t border-line px-4 pb-4 pt-3 text-sm text-muted">
             Aucune écriture pour l&apos;instant. Comptabilisez vos pièces ou saisissez une opération.
           </p>
         ) : (
-          <ul className="pb-1 pt-2">
+          <ul className="pb-1">
             {balance.lignes.map((l) => (
               <li key={l.compte} className="border-t border-line">
                 <Link href={`/envoyer/compta/compte/${l.compte}`} className="flex items-center gap-3 px-4 py-3 hover:bg-survol">
@@ -175,7 +183,7 @@ async function ContenuCompta({ recherche }: { recherche: Recherche }) {
             ))}
           </ul>
         )}
-      </section>
+      </details>
     </CadreTelephone>
   );
 }
