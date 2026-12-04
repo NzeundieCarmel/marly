@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { lireProfil, lireResumeStock, listerArticles } from "@/lib/api";
 import { formatMontant } from "@/lib/format";
 import { CadreTelephone } from "@/components/cadre-telephone";
-import { IconeCaisse, IconeStock } from "@/components/icones";
+import { IconeStock } from "@/components/icones";
 import { PastilleStock, Quantite } from "./affichage";
 import { EnTeteCompta } from "@/app/envoyer/compta/en-tete";
 
@@ -44,26 +44,6 @@ async function ContenuStock({ recherche }: { recherche: Recherche }) {
         </Link>
       </div>
 
-      <Link
-        href="/envoyer/caisse"
-        className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol"
-      >
-        <IconeCaisse width={20} height={20} />
-        Caisse : vendre au comptoir
-      </Link>
-      <Link
-        href="/envoyer/stock/achats"
-        className="flex h-12 items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol"
-      >
-        Achats : recevoir une livraison
-      </Link>
-      <Link
-        href="/envoyer/stock/import"
-        className="flex h-12 items-center justify-center rounded-xl border border-line-strong bg-surface text-[15px] font-bold text-ink hover:bg-survol"
-      >
-        Importer des articles (Sage, Excel)
-      </Link>
-
       <section aria-label="Résumé du stock" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <div className="flex flex-col gap-0.5">
           <span className="text-sm text-muted">Valeur du stock (coût moyen pondéré)</span>
@@ -84,6 +64,22 @@ async function ContenuStock({ recherche }: { recherche: Recherche }) {
           </div>
         </div>
       </section>
+
+      {/* Les gestes liés au stock, en petit : la caisse a déjà son onglet en bas de l'écran */}
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href="/envoyer/stock/achats"
+          className="flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-center text-sm font-bold text-ink hover:bg-survol"
+        >
+          Recevoir une livraison
+        </Link>
+        <Link
+          href="/envoyer/stock/import"
+          className="flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-center text-sm font-bold text-ink hover:bg-survol"
+        >
+          Importer (Sage, Excel)
+        </Link>
+      </div>
 
       <form role="search" action="/envoyer/stock" className="flex gap-2">
         {alerte && <input type="hidden" name="filtre" value="alerte" />}
