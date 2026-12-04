@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { mettreEnAttente, synchroniser, type ResultatSynchro } from "@/lib/file-attente";
 import { compresserImage, formatTaille } from "@/lib/compresser-image";
@@ -109,7 +110,6 @@ function ChampPhoto({
 
 export function EcranEnvoi({
   dossierId,
-  prenom,
   nomDossier,
   demandes,
   echeanceTexte,
@@ -624,14 +624,14 @@ export function EcranEnvoi({
 
   return (
     <>
-      {bandeaux}
-
       <div className="flex flex-col gap-0.5">
         <span className="text-sm text-muted">{nomDossier}</span>
-                <h1 className="text-[26px] font-bold leading-8 text-heading">Bonjour {prenom}</h1>
+        <h1 className="text-[26px] font-bold leading-8 text-heading">
+          {autonome ? "Ranger une pièce" : "Envoyer une pièce"}
+        </h1>
       </div>
 
-      {resume}
+      {bandeaux}
 
       {demandes.length > 0 && (
         <section aria-labelledby="titre-attente" className="overflow-hidden rounded-2xl border border-warning-line bg-surface">
@@ -690,6 +690,12 @@ export function EcranEnvoi({
           </span>
         </div>
       )}
+
+      <Link href="/envoyer/pieces" className="-mt-1 self-start py-2 text-sm font-bold text-link underline">
+        Voir mes pièces envoyées
+      </Link>
+
+      {resume}
     </>
   );
 }
