@@ -51,7 +51,11 @@ async function ContenuCloture() {
           Comptez les billets et les pièces du tiroir, puis indiquez le total. Marly calcule l&apos;écart.
         </p>
       </section>
-      <FermerCaisse dossierId={profil.dossier.id} attendu={session.especesAttendues} />
+      <FermerCaisse
+        dossierId={profil.dossier.id}
+        attendu={session.especesAttendues}
+        nomPropose={session.ouverteParNom ?? null}
+      />
     </CadreTelephone>
   );
 }

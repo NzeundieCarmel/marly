@@ -789,6 +789,7 @@ export type ModeCaisse = "ESPECES" | "MTN_MOMO" | "ORANGE_MONEY";
 export interface SessionCaisse {
   id: string;
   ouverteLe: string;
+  ouverteParNom?: string | null;
   fondInitial: number;
   ventes: number;
   totalTtc: number;
@@ -822,8 +823,10 @@ function cheminCaisse(dossierId: string, suite: string): string {
   return `/dossiers/${encodeURIComponent(dossierId)}/caisse/${suite}`;
 }
 
-export function lireSessionCaisse(dossierId: string): Promise<{ session: SessionCaisse | null }> {
-  return appelerApi<{ session: SessionCaisse | null }>(cheminCaisse(dossierId, "session"));
+export function lireSessionCaisse(
+  dossierId: string,
+): Promise<{ session: SessionCaisse | null; dernierNom?: string | null }> {
+  return appelerApi<{ session: SessionCaisse | null; dernierNom?: string | null }>(cheminCaisse(dossierId, "session"));
 }
 
 export function listerVentesCaisse(dossierId: string): Promise<VenteCaisseResume[]> {

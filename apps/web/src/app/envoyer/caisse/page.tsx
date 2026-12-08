@@ -47,7 +47,7 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
     redirect("/dossiers");
   }
   const dossier = profil.dossier;
-  const { session } = await lireSessionCaisse(dossier.id);
+  const { session, dernierNom } = await lireSessionCaisse(dossier.id);
 
   if (!session) {
     const ecart = nombre(p.ecart);
@@ -56,7 +56,9 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
         <EnTeteCompta titre="Caisse" retour="/envoyer/accueil" />
         {p.cloture === "1" && ecart !== null && (
           <section role="status" className={`flex flex-col gap-1 rounded-2xl p-4 ${ecart === 0 ? "bg-success-bg text-success-ink" : "bg-warning-bg text-warning-ink"}`}>
-            <h2 className="text-base font-bold">Caisse clôturée</h2>
+            <h2 className="text-base font-bold">
+              Caisse clôturée{typeof p.par === "string" && p.par ? ` par ${p.par.slice(0, 60)}` : ""}
+            </h2>
             <p className="text-sm tabular-nums">
               Espèces attendues {formatMontant(nombre(p.attendu) ?? 0)} FCFA, comptées {formatMontant(nombre(p.compte) ?? 0)} FCFA.
             </p>
@@ -65,7 +67,7 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
             </p>
           </section>
         )}
-        <OuvrirCaisse dossierId={dossier.id} />
+        <OuvrirCaisse dossierId={dossier.id} nomPropose={dernierNom ?? null} />
       </CadreTelephone>
     );
   }
@@ -85,7 +87,8 @@ async function ContenuCaisse({ recherche }: { recherche: Recherche }) {
       <div className="flex flex-col">
         <EnTeteCompta titre="Caisse" retour="/envoyer/accueil" />
         <p className="text-sm text-muted tabular-nums">
-          Ouverte à {heure(session.ouverteLe)} · fond de caisse {formatMontant(session.fondInitial)} FCFA
+          Ouverte à {heure(session.ouverteLe)}
+          {session.ouverteParNom ? ` par ${session.ouverteParNom}` : ""} · fond de caisse {formatMontant(session.fondInitial)} FCFA
         </p>
       </div>
 

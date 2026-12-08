@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -20,6 +20,16 @@ export class OuvertureDto {
   @Min(0)
   @Max(100_000_000)
   fondInitial!: number;
+
+  // Personne qui tient la caisse, tapée librement
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @Length(2, 60, {
+    message: 'Indiquez le nom de la personne (2 à 60 caractères)',
+  })
+  nom!: string;
 }
 
 export class ClotureDto {
@@ -27,6 +37,16 @@ export class ClotureDto {
   @Min(0)
   @Max(MONTANT_MAX)
   especesComptees!: number;
+
+  // Personne qui tient la caisse, tapée librement
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @Length(2, 60, {
+    message: 'Indiquez le nom de la personne (2 à 60 caractères)',
+  })
+  nom!: string;
 }
 
 export class LigneVenteDto {

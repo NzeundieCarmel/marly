@@ -40,6 +40,7 @@ type SessionLue = {
   dossierId: string;
   ouverteLe: Date;
   fondInitial: number;
+  ouverteParNom: string | null;
 };
 
 // Sens et compte de contrepartie de chaque mouvement d'argent hors vente
@@ -98,7 +99,13 @@ export class CaisseService {
     return client.sessionCaisse.findFirst({
       where: { dossierId, fermeeLe: null },
       orderBy: { ouverteLe: 'desc' },
-      select: { id: true, dossierId: true, ouverteLe: true, fondInitial: true },
+      select: {
+        id: true,
+        dossierId: true,
+        ouverteLe: true,
+        fondInitial: true,
+        ouverteParNom: true,
+      },
     });
   }
 
@@ -164,6 +171,7 @@ export class CaisseService {
     return {
       id: s.id,
       ouverteLe: s.ouverteLe,
+      ouverteParNom: s.ouverteParNom,
       fondInitial: s.fondInitial,
       ventes,
       totalTtc: parMode.ESPECES + parMode.MTN_MOMO + parMode.ORANGE_MONEY,
@@ -180,7 +188,18 @@ export class CaisseService {
   async session(dossierId: string, utilisateur: ChargeJeton) {
     await this.acces(dossierId, utilisateur, false);
     const s = await this.sessionOuverte(this.prisma, dossierId);
-    return { session: s ? await this.bilan(this.prisma, s) : null };
+    // Caisse fermée : le nom de la dernière personne qui l'a ouverte est proposé
+    const derniere = s
+      ? null
+      : await this.prisma.sessionCaisse.findFirst({
+          where: { dossierId, ouverteParNom: { not: null } },
+          orderBy: { ouverteLe: 'desc' },
+          select: { ouverteParNom: true },
+        });
+    return {
+      session: s ? await this.bilan(this.prisma, s) : null,
+      dernierNom: derniere?.ouverteParNom ?? null,
+    };
   }
 
   async ouvrir(dossierId: string, utilisateur: ChargeJeton, dto: OuvertureDto) {
@@ -195,12 +214,14 @@ export class CaisseService {
           dossierId,
           fondInitial: dto.fondInitial,
           ouverteParId: utilisateur.sub,
+          ouverteParNom: dto.nom,
         },
         select: {
           id: true,
           dossierId: true,
           ouverteLe: true,
           fondInitial: true,
+          ouverteParNom: true,
         },
       });
     });
@@ -222,11 +243,17 @@ export class CaisseService {
         data: {
           fermeeLe: new Date(),
           fermeeParId: utilisateur.sub,
+          fermeeParNom: dto.nom,
           especesComptees: dto.especesComptees,
           ecart,
         },
       });
-      return { ...b, especesComptees: dto.especesComptees, ecart };
+      return {
+        ...b,
+        especesComptees: dto.especesComptees,
+        ecart,
+        fermeeParNom: dto.nom,
+      };
     });
   }
 

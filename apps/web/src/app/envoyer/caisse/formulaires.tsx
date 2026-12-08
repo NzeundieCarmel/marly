@@ -41,12 +41,25 @@ export interface ArticleCaisse {
   unite: string;
 }
 
-export function OuvrirCaisse({ dossierId }: { dossierId: string }) {
+export function OuvrirCaisse({ dossierId, nomPropose }: { dossierId: string; nomPropose?: string | null }) {
   const [etat, action, enCours] = useActionState(ouvrirCaisse, INITIAL);
   return (
     <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
       <input type="hidden" name="dossierId" value={dossierId} />
       <h2 className="text-base font-bold text-heading">Ouvrir la caisse</h2>
+      <label className={ETIQUETTE}>
+        Votre nom (la personne qui ouvre la caisse)
+        <input
+          name="nom"
+          required
+          minLength={2}
+          maxLength={60}
+          autoComplete="name"
+          defaultValue={nomPropose ?? ""}
+          placeholder="Par exemple : Jeanne"
+          className={CHAMP}
+        />
+      </label>
       <label className={ETIQUETTE}>
         Fond de caisse (espèces dans le tiroir, en FCFA)
         <input name="fondInitial" inputMode="numeric" required placeholder="0" className={`${CHAMP} tabular-nums`} />
@@ -59,11 +72,32 @@ export function OuvrirCaisse({ dossierId }: { dossierId: string }) {
   );
 }
 
-export function FermerCaisse({ dossierId, attendu }: { dossierId: string; attendu: number }) {
+export function FermerCaisse({
+  dossierId,
+  attendu,
+  nomPropose,
+}: {
+  dossierId: string;
+  attendu: number;
+  nomPropose?: string | null;
+}) {
   const [etat, action, enCours] = useActionState(fermerCaisse, INITIAL);
   return (
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="dossierId" value={dossierId} />
+      <label className={ETIQUETTE}>
+        Votre nom (la personne qui clôture la caisse)
+        <input
+          name="nom"
+          required
+          minLength={2}
+          maxLength={60}
+          autoComplete="name"
+          defaultValue={nomPropose ?? ""}
+          placeholder="Par exemple : Jeanne"
+          className={CHAMP}
+        />
+      </label>
       <label className={ETIQUETTE}>
         Espèces comptées dans le tiroir (FCFA)
         <input name="especesComptees" inputMode="numeric" required placeholder={formatMontant(attendu)} className={`${CHAMP} tabular-nums`} />

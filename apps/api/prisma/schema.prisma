@@ -589,8 +589,11 @@ model SessionCaisse {
   fondInitial     Int
   ouverteLe       DateTime      @default(now())
   ouverteParId    String
+  // Nom tapé par la personne qui ouvre la caisse
+  ouverteParNom   String?
   fermeeLe        DateTime?
   fermeeParId     String?
+  fermeeParNom    String?
   especesComptees Int?
   ecart           Int?
   ventes          VenteCaisse[]

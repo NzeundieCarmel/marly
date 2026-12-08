@@ -58,10 +58,14 @@ function chemin(dossierId: string, suite: string): string {
 export async function ouvrirCaisse(_etat: EtatCaisse, donnees: FormData): Promise<EtatCaisse> {
   const dossierId = String(donnees.get("dossierId") ?? "");
   const fondInitial = entier(donnees.get("fondInitial"));
+  const nom = String(donnees.get("nom") ?? "").trim();
+  if (nom.length < 2) {
+    return { erreur: "Indiquez le nom de la personne qui ouvre la caisse." };
+  }
   if (fondInitial === null || Number.isNaN(fondInitial)) {
     return { erreur: "Indiquez le fond de caisse en FCFA (0 s'il n'y en a pas)." };
   }
-  const r = await appeler(chemin(dossierId, "session/ouverture"), { fondInitial });
+  const r = await appeler(chemin(dossierId, "session/ouverture"), { fondInitial, nom });
   if (r.statut !== 201 && r.statut !== 200) {
     return { erreur: messageErreur(r) };
   }
@@ -71,15 +75,21 @@ export async function ouvrirCaisse(_etat: EtatCaisse, donnees: FormData): Promis
 export async function fermerCaisse(_etat: EtatCaisse, donnees: FormData): Promise<EtatCaisse> {
   const dossierId = String(donnees.get("dossierId") ?? "");
   const especesComptees = entier(donnees.get("especesComptees"));
+  const nom = String(donnees.get("nom") ?? "").trim();
+  if (nom.length < 2) {
+    return { erreur: "Indiquez le nom de la personne qui clôture la caisse." };
+  }
   if (especesComptees === null || Number.isNaN(especesComptees)) {
     return { erreur: "Indiquez les espèces comptées dans le tiroir, en FCFA." };
   }
-  const r = await appeler(chemin(dossierId, "session/cloture"), { especesComptees });
+  const r = await appeler(chemin(dossierId, "session/cloture"), { especesComptees, nom });
   if (r.statut !== 200) {
     return { erreur: messageErreur(r) };
   }
   const { especesAttendues, ecart } = r.corps as { especesAttendues: number; ecart: number };
-  redirect(`/envoyer/caisse?cloture=1&attendu=${especesAttendues}&compte=${especesComptees}&ecart=${ecart}`);
+  redirect(
+    `/envoyer/caisse?cloture=1&attendu=${especesAttendues}&compte=${especesComptees}&ecart=${ecart}&par=${encodeURIComponent(nom)}`,
+  );
 }
 
 export async function encaisser(_etat: EtatCaisse, donnees: FormData): Promise<EtatCaisse> {
